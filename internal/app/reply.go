@@ -12,7 +12,7 @@ import (
 // Sending and editing messages, and the data of their buttons: shared by every feature.
 
 func (a *App) reply(ctx context.Context, chatID int64, text string) {
-	if _, err := a.send.Send(ctx, chatID, text); err != nil {
+	if _, err := a.sendText(ctx, chatID, text); err != nil {
 		a.log.Error("reply", "chat_id", chatID, "err", err)
 	}
 }

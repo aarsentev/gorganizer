@@ -27,8 +27,13 @@ func (a *App) handleAdd(ctx context.Context, now time.Time, chatID int64, args s
 		a.replyBlock(ctx, chatID, "add_past", start.In(a.Loc()))
 		return
 	}
+	duration, err := s.durationFrom(start)
+	if err != nil {
+		a.replyBlock(ctx, chatID, "add_usage", nil)
+		return
+	}
 	in := intent.Intent{
-		Action: "create", Kind: "event", Title: title, Start: start, When: day, DurationMin: s.duration, Location: location,
+		Action: "create", Kind: "event", Title: title, Start: start, When: day, DurationMin: duration, Location: location,
 	}
 	id, err := a.newDraft(ctx, chatID, in, in.Missing(), now)
 	if err != nil {
@@ -63,7 +68,26 @@ var (
 type said struct {
 	date     string // 29.09[.2026]
 	clock    string // H:MM, the start
-	duration int    // minutes, from a range like 9:00-10:30
+	duration int    // wall-clock minutes; durationFrom resolves elapsed time once the date is known
+}
+
+// durationFrom resolves both ends in the start's zone before subtracting them.
+// Adding wall-clock minutes directly to start would shift the end across DST.
+func (s said) durationFrom(start *time.Time) (int, error) {
+	if s.duration == 0 {
+		return 0, nil
+	}
+	if start == nil || minuteOfDay(*start) != clockMinutes(s.clock) {
+		return 0, errBadRange
+	}
+	endMinutes := clockMinutes(s.clock) + s.duration
+	end := time.Date(start.Year(), start.Month(), start.Day(), 0, endMinutes, 0, 0, start.Location())
+	// time.Date normalizes a nonexistent clock time in a DST gap. Reject that
+	// range instead of silently changing the end the user explicitly supplied.
+	if minuteOfDay(end) != endMinutes%(24*60) || !end.After(*start) {
+		return 0, errBadRange
+	}
+	return int(end.Sub(*start) / time.Minute), nil
 }
 
 // parseAdd splits /add arguments into the title, the place after " @" and what was
@@ -142,8 +166,8 @@ func (s *said) take(w string) (bool, error) {
 	return true, nil
 }
 
-// rangeMinutes is how long from start to end, 0 if either is not a time or they are equal.
-// An end before the start is on the next day: 23:00-7:00 is 8 hours.
+// rangeMinutes is the wall-clock difference, 0 if either clock is invalid or they
+// are equal. An earlier end is on the next day; durationFrom accounts for DST.
 func rangeMinutes(start, end string) int {
 	if !clockRe.MatchString(start) || !clockRe.MatchString(end) {
 		return 0
