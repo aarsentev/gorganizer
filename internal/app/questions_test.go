@@ -248,3 +248,41 @@ func TestAnswerInThePast(t *testing.T) {
 		t.Fatalf("the next answer got %q", got)
 	}
 }
+
+func TestEndChoiceRetriesFailedEdit(t *testing.T) {
+	ctx := context.Background()
+	cal := &fakeCalendar{}
+	a, send, st := newTestApp(t, cal, nil)
+	now := at(t, "2026-09-29 10:00")
+	a.HandleText(ctx, now, tg.Message{ChatID: 42, Text: "/add 30.09 9:00 Meeting"})
+	cb := tg.Callback{ChatID: 42, MessageID: 1, Data: "evt:1:dur60"}
+	send.failEdits = 1
+	if notice := a.HandleCallback(ctx, now.Add(time.Minute), cb); notice != "Не получилось, попробуй ещё раз" {
+		t.Fatalf("failed edit notice = %q", notice)
+	}
+	saved, err := st.PendingFor(ctx, 42)
+	if err != nil || saved.Asking != "" || !saved.Updated.Equal(now.Add(time.Minute)) {
+		t.Fatalf("saved choice = %+v, %v", saved, err)
+	}
+
+	if notice := a.HandleCallback(ctx, now.Add(2*time.Minute), cb); notice != "" {
+		t.Fatalf("retry notice = %q", notice)
+	}
+	ed := lastEdit(t, send)
+	if !strings.Contains(ed.text, "09:00–10:00") || !sameRows(dataOf(ed.keyboard), [][]string{{"✓ Создать=evt:1:create", "✕ Отмена=evt:1:cancel"}}) {
+		t.Fatalf("retry did not restore confirmation: %q, %v", ed.text, ed.keyboard)
+	}
+	cb.Data = "evt:1:dur120"
+	if notice := a.HandleCallback(ctx, now.Add(3*time.Minute), cb); notice != "Уже неактуально" {
+		t.Fatalf("conflicting choice notice = %q", notice)
+	}
+	after, err := st.PendingFor(ctx, 42)
+	if err != nil || !after.Updated.Equal(saved.Updated) || string(after.IntentRaw) != string(saved.IntentRaw) {
+		t.Fatalf("retry changed the saved choice: %+v, %v", after, err)
+	}
+	cb.Data = "evt:1:create"
+	if notice := a.HandleCallback(ctx, now.Add(4*time.Minute), cb); notice != "" ||
+		len(cal.created) != 1 || cal.created[0].ID != eventID(saved) || !cal.created[0].End.Equal(at(t, "2026-09-30 10:00")) {
+		t.Fatalf("create after retry: notice %q, events %+v", notice, cal.created)
+	}
+}

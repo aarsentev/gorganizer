@@ -10,8 +10,8 @@ import (
 	"go-organizer/internal/tg"
 )
 
-// errStale: what the button refers to is gone. Not a failure: the message stays as it
-// is, and the user gets a notice instead of a button that does nothing.
+// errStale: what the button refers to is gone or no longer allows the action.
+// The message stays as it is, and the user gets a notice instead of silent failure.
 var errStale = errors.New("stale button")
 
 // HandleCallback is called by tg for every button press in the allowed chat.
@@ -62,6 +62,11 @@ func (a *App) onTask(ctx context.Context, now time.Time, cb tg.Callback, kind st
 	}
 	if err != nil {
 		return err
+	}
+	// Older cards, reminders, and reviews can retain buttons after another
+	// message closes the task. Only the review's status-only button stays valid.
+	if t.Status != store.TaskOpen && !(kind == "chk" && action == "noop") {
+		return errStale
 	}
 	switch kind {
 	case "card":

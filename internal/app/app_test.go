@@ -135,6 +135,13 @@ func withCalendar() Calendar {
 	return &fakeCalendar{}
 }
 
+// assumeCalendarSynced marks manually populated caches ready for scheduler tests.
+// Startup tests leave this unset and exercise the real Sync path instead.
+func assumeCalendarSynced(t *testing.T, a *App) {
+	t.Helper()
+	a.noteSync(at(t, "2026-09-28 12:00"), nil)
+}
+
 func put(t *testing.T, st *store.Store, events ...store.Event) {
 	t.Helper()
 	if err := st.UpsertEvents(context.Background(), events); err != nil {

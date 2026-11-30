@@ -9,8 +9,10 @@ import (
 	"go-organizer/internal/tg"
 )
 
-// The day review is one message for all open tasks: a queue of separate
-// notifications at 21:00 quickly stops being read.
+// Group tasks into reviews instead of sending a separate notification for each.
+// Eight titles of at most 200 runes leave room for state changes and emoji within
+// Telegram's message limit, including when a button redraws the page.
+const checkinPageSize = 8
 
 type checkinLine struct {
 	N     int
@@ -34,11 +36,16 @@ func (a *App) checkin(ctx context.Context, local time.Time) ([]any, error) {
 	for i, t := range tasks {
 		ids[i] = t.ID
 	}
-	text, keyboard, err := a.renderCheckin(ctx, ids, local)
-	if err != nil {
-		return nil, err
+	var messages []outgoingMessage
+	for start := 0; start < len(ids); start += checkinPageSize {
+		page := ids[start:min(start+checkinPageSize, len(ids))]
+		text, keyboard, err := a.renderCheckin(ctx, page, local)
+		if err != nil {
+			return nil, err
+		}
+		messages = append(messages, outgoingMessage{text: text, keyboard: keyboard})
 	}
-	if _, err := a.send.SendButtons(ctx, a.cfg.ChatID, text, keyboard); err != nil {
+	if _, err := a.sendMessages(ctx, a.cfg.ChatID, messages); err != nil {
 		return nil, err
 	}
 	for _, t := range tasks {
@@ -49,7 +56,7 @@ func (a *App) checkin(ctx context.Context, local time.Time) ([]any, error) {
 	return details, nil
 }
 
-// onCheckin applies the action and redraws the whole review. The task ids come
+// onCheckin applies the action and redraws the review page. The task ids come
 // from the message's own buttons, so nothing about the review is stored.
 func (a *App) onCheckin(ctx context.Context, now time.Time, cb tg.Callback, t store.Task, action string) error {
 	var err error

@@ -94,9 +94,10 @@ func funcs(lang string) template.FuncMap {
 	}
 	rule := pluralRules[lang]
 	return template.FuncMap{
-		"date":  loc.date,
-		"clock": func(t time.Time) string { return t.Format("15:04") },
-		"gmt":   gmt,
+		"date":    loc.date,
+		"clock":   func(t time.Time) string { return t.Format("15:04") },
+		"gmt":     gmt,
+		"summary": func(text string) string { return shorten(text, 200) },
 		"plural": func(n int, forms ...string) string {
 			i := rule(n)
 			if i >= len(forms) {

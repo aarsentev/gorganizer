@@ -33,15 +33,15 @@ Plain text: I'll ask whether it's a task or a note.
 {{define "pause_off"}}▶️ Not paused. Pause: /pause 3d or /pause 12h{{end}}
 {{define "pause_usage"}}Example: /pause 3d, /pause 12h, /pause off. A year at most.{{end}}
 
-{{define "title"}}{{or . "(untitled)"}}{{end}}
+{{define "title"}}{{summary (or . "(untitled)")}}{{end}}
 
 {{define "event_line"}}
 {{- if .AllDay}}all day{{else}}{{clock .Start}}{{if not .End.IsZero}}–{{clock .End}}{{end}}{{end}} {{template "title" .Title}}
-{{- with .Location}}, {{.}}{{end}}
+{{- with .Location}}, {{summary .}}{{end}}
 {{- end}}
 
 {{define "reminder"}}
-⏰ {{template "title" .Event.Title}} in {{.Minutes}} min — {{clock .Event.Start}}{{with .Event.Location}}, {{.}}{{end}}
+⏰ {{template "title" .Event.Title}} in {{.Minutes}} min — {{clock .Event.Start}}{{with .Event.Location}}, {{summary .}}{{end}}
 {{end}}
 
 {{define "evening"}}
@@ -64,7 +64,7 @@ Plain text: I'll ask whether it's a task or a note.
 {{end}}
 {{- if .Tasks}}
 Tasks:
-{{range .Tasks}}☐ {{.Title}}
+{{range .Tasks}}☐ {{summary .Title}}
 {{end}}
 {{- end}}
 {{end}}
@@ -72,20 +72,20 @@ Tasks:
 {{define "when"}}{{if .Today}}today{{else if .Tomorrow}}tomorrow{{else}}{{date .T}}{{end}} at {{clock .T}}{{end}}
 
 {{define "task_card"}}
-☐ {{.Title}}
+☐ {{summary .Title}}
 Reminder {{template "when" .When}}, day review {{template "when" .Checkin}}
 {{end}}
 
 {{define "task_usage"}}Example: /task pick up the part evening
 Time at the end: morning, afternoon, evening, 18:30, optionally with "tomorrow". No time means evening.{{end}}
-{{define "task_cancelled"}}✕ {{.Title}} — cancelled{{end}}
-{{define "task_reminder"}}⏰ {{.Title}}{{end}}
-{{define "task_done"}}☑ {{.Title}}{{end}}
-{{define "task_moved"}}⏰ {{.Title}} → {{template "when" .When}}{{end}}
+{{define "task_cancelled"}}✕ {{summary .Title}} — cancelled{{end}}
+{{define "task_reminder"}}⏰ {{summary .Title}}{{end}}
+{{define "task_done"}}☑ {{summary .Title}}{{end}}
+{{define "task_moved"}}⏰ {{summary .Title}} → {{template "when" .When}}{{end}}
 
 {{define "checkin"}}
 🌙 Day review:
-{{range .Tasks}}{{.N}}. {{template "checkin_mark" .}} {{.Title}}{{if eq .State "moved"}} ({{template "when" .When}}){{end}}
+{{range .Tasks}}{{.N}}. {{template "checkin_mark" .}} {{summary .Title}}{{if eq .State "moved"}} ({{template "when" .When}}){{end}}
 {{end}}
 {{end}}
 
@@ -153,10 +153,10 @@ Evening question: {{.Clock}} ({{.Zone}})
 {{define "btn_tracker_pause"}}Pause{{end}}
 
 {{define "event_card"}}
-📅 {{.Title}}
+📅 {{summary .Title}}
 {{date .Start}}, {{clock .Start}}–{{if not .SameDay}}{{date .End}}, {{end}}{{clock .End}} ({{.Zone}})
 {{- with .Location}}
-📍 {{.}}
+📍 {{summary .}}
 {{- end}}
 {{- if .Created}}
 ✓ In the calendar
@@ -171,16 +171,16 @@ Reminder {{template "when" .Remind}}
 
 {{define "add_usage"}}Example: /add 30.09 9:00-10:00 Doctor @ clinic
 The date in numbers, the time as start and end, the place after @.{{end}}
-{{define "ask_when"}}{{.Title}}
+{{define "ask_when"}}{{summary .Title}}
 When? For example: 30.09 9:00{{end}}
-{{define "ask_time"}}{{.Title}} — {{date .Day}}
+{{define "ask_time"}}{{summary .Title}} — {{date .Day}}
 At what time? For example: 9:00 or 9:00-10:00{{end}}
-{{define "ask_end"}}{{.Title}} — {{date .Start}}, {{clock .Start}}
+{{define "ask_end"}}{{summary .Title}} — {{date .Start}}, {{clock .Start}}
 Until when?{{end}}
 {{define "btn_end"}}{{clock .}}{{end}}
 {{define "add_past"}}That time has passed: {{date .}}, {{clock .}}{{end}}
 {{define "add_no_calendar"}}No calendar connected{{end}}
-{{define "event_cancelled"}}✕ {{.Title}} — cancelled{{end}}
+{{define "event_cancelled"}}✕ {{summary .Title}} — cancelled{{end}}
 {{define "cancel_nothing"}}Nothing to cancel{{end}}
 
 {{define "build_version"}}Version {{.Version}}{{if not .Built.IsZero}}, built {{date .Built}}, {{clock .Built}}{{end}}{{end}}

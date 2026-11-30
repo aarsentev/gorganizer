@@ -21,6 +21,7 @@ func allDay(id, title string, y int, m time.Month, d int) store.Event {
 func TestEveningMessageIsReplacedByMorningDigest(t *testing.T) {
 	ctx := context.Background()
 	a, send, st := newTestApp(t, withCalendar(), nil)
+	assumeCalendarSynced(t, a)
 	put(t, st,
 		allDay("birthday", "Birthday", 2026, 9, 30),
 		store.Event{ID: "seminar", Title: "Seminar", Start: at(t, "2026-09-30 10:00")},
@@ -75,6 +76,7 @@ func TestEveningWithNothingTomorrow(t *testing.T) {
 func TestNoMorningDigestInTheEvening(t *testing.T) {
 	ctx := context.Background()
 	a, send, _ := newTestApp(t, withCalendar(), nil)
+	assumeCalendarSynced(t, a)
 
 	// The bot was down all day and comes back at 20:30: only the evening message makes sense.
 	a.Tick(ctx, at(t, "2026-09-29 20:30"))
@@ -115,6 +117,7 @@ func TestDailyJobsAreLogged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	assumeCalendarSynced(t, a)
 
 	a.Tick(ctx, at(t, "2026-09-29 07:30"))
 	a.Tick(ctx, at(t, "2026-09-29 21:00"))
@@ -278,6 +281,7 @@ func TestTodayDuringPauseAndQuietHours(t *testing.T) {
 func TestTodayDoesNotReplaceDigest(t *testing.T) {
 	ctx := context.Background()
 	a, send, _ := newTestApp(t, withCalendar(), nil)
+	assumeCalendarSynced(t, a)
 
 	a.Tick(ctx, at(t, "2026-09-29 20:00"))
 	askToday(t, a, "2026-09-30 07:10")

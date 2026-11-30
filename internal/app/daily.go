@@ -18,16 +18,19 @@ const (
 // does not lose a job and a flight west does not repeat it. The digest window ends
 // at the evening time: a morning digest at 23:00 after a long downtime is useless.
 func (a *App) dailyJobs(ctx context.Context, now time.Time) {
+	// Read readiness before the zone: the first sync may update both. Pending
+	// calendar jobs stay unclaimed so a later tick can send the complete plan.
+	calendarReady := a.calendarReady()
 	local := now.In(a.Loc())
 	m := minuteOfDay(local)
 	digestAt := clockMinutes(a.cfg.Digest.At)
 	eveningAt := clockMinutes(a.cfg.Reminders.EveningAt)
 
-	if m >= digestAt && m < eveningAt {
+	if (a.cal == nil || calendarReady) && m >= digestAt && m < eveningAt {
 		a.fire(ctx, jobDigest, local, now, a.digest)
 	}
 	// Without a calendar the evening message would say "nothing tomorrow" every day.
-	if a.cal != nil && m >= eveningAt {
+	if calendarReady && m >= eveningAt {
 		a.fire(ctx, jobEvening, local, now, a.evening)
 	}
 	if m >= clockMinutes(a.cfg.Anchors["eod"]) {
@@ -38,6 +41,8 @@ func (a *App) dailyJobs(ctx context.Context, now time.Time) {
 
 // dailyJob does the job for the local day and returns what it did as log key-value pairs.
 type dailyJob func(ctx context.Context, local time.Time) (details []any, err error)
+
+const jobCleanupTimeout = 5 * time.Second
 
 func (a *App) fire(ctx context.Context, job string, local, now time.Time, run dailyJob) {
 	day := local.Format(time.DateOnly)
@@ -52,8 +57,11 @@ func (a *App) fire(ctx context.Context, job string, local, now time.Time, run da
 	details, err := run(ctx, local)
 	if err != nil {
 		a.log.Error("daily job", "job", job, "err", err)
-		// Let the next tick try again instead of losing the job for today.
-		if err := a.store.Unfire(ctx, job, day); err != nil {
+		// Shutdown may have cancelled the send. Clear its mark independently so
+		// the next tick or restart can retry, while keeping shutdown bounded.
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), jobCleanupTimeout)
+		defer cancel()
+		if err := a.store.Unfire(cleanupCtx, job, day); err != nil {
 			a.log.Error("daily job", "job", job, "err", err)
 		}
 		return
@@ -63,7 +71,7 @@ func (a *App) fire(ctx context.Context, job string, local, now time.Time, run da
 	a.log.Info("daily job", append([]any{"job", job, "day", day}, details...)...)
 }
 
-// evening sends tomorrow's events. Its id is kept so the morning digest can delete it.
+// evening sends tomorrow's events. Its message ids are kept for morning cleanup.
 func (a *App) evening(ctx context.Context, local time.Time) ([]any, error) {
 	tomorrow := midnight(local).AddDate(0, 0, 1)
 	events, err := a.dayEvents(ctx, tomorrow)
@@ -81,13 +89,17 @@ func (a *App) evening(ctx context.Context, local time.Time) ([]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	id, err := a.send.Send(ctx, a.cfg.ChatID, text)
+	ids, err := a.sendText(ctx, a.cfg.ChatID, text)
 	if err != nil {
 		return nil, err
 	}
 	// The morning never ran (downtime), so yesterday's evening message is still there.
 	a.deleteEvening(ctx)
-	return []any{"events", len(events)}, a.store.SetEveningMessageID(ctx, id)
+	if err := a.store.SetEveningMessageIDs(ctx, ids); err != nil {
+		a.discardMessages(ctx, a.cfg.ChatID, ids)
+		return nil, err
+	}
+	return []any{"events", len(events)}, nil
 }
 
 // dayPlan is what the morning digest and /today show.
@@ -125,7 +137,7 @@ func (a *App) digest(ctx context.Context, local time.Time) ([]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := a.send.Send(ctx, a.cfg.ChatID, text); err != nil {
+	if _, err := a.sendText(ctx, a.cfg.ChatID, text); err != nil {
 		return nil, err
 	}
 	a.deleteEvening(ctx)
@@ -167,14 +179,16 @@ func (a *App) dayEvents(ctx context.Context, day time.Time) ([]eventView, error)
 // deleteEvening errors are only logged: the message may be gone already
 // or older than Telegram's 48-hour limit.
 func (a *App) deleteEvening(ctx context.Context) {
-	id, err := a.store.EveningMessageID(ctx)
-	if err != nil || id == 0 {
+	ids, err := a.store.EveningMessageIDs(ctx)
+	if err != nil || len(ids) == 0 {
 		return
 	}
-	if err := a.send.Delete(ctx, a.cfg.ChatID, id); err != nil {
-		a.log.Warn("delete evening message", "message_id", id, "err", err)
+	for _, id := range ids {
+		if err := a.send.Delete(ctx, a.cfg.ChatID, id); err != nil {
+			a.log.Warn("delete evening message", "message_id", id, "err", err)
+		}
 	}
-	if err := a.store.SetEveningMessageID(ctx, 0); err != nil {
+	if err := a.store.SetEveningMessageIDs(ctx, nil); err != nil {
 		a.log.Error("delete evening message", "err", err)
 	}
 }

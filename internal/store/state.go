@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -92,25 +93,61 @@ func (s *Store) SetCalendarTZ(ctx context.Context, name string) error {
 	return s.set(ctx, keyCalendarTZ, name)
 }
 
-// EveningMessageID returns the id of the last evening message to delete in the morning, or 0.
+// EveningMessageID returns the first page of the last evening summary, or 0.
+// Use EveningMessageIDs when cleaning up the whole summary.
 func (s *Store) EveningMessageID(ctx context.Context) (int64, error) {
-	value, err := s.get(ctx, keyEveningMessageID)
-	if err != nil || value == "" {
+	ids, err := s.EveningMessageIDs(ctx)
+	if err != nil || len(ids) == 0 {
 		return 0, err
 	}
-	id, err := strconv.ParseInt(value, 10, 64)
-	if err != nil {
-		return 0, fmt.Errorf("state %s: %w", keyEveningMessageID, err)
-	}
-	return id, nil
+	return ids[0], nil
 }
 
 // SetEveningMessageID stores the id; 0 clears it.
 func (s *Store) SetEveningMessageID(ctx context.Context, id int64) error {
 	if id == 0 {
+		return s.SetEveningMessageIDs(ctx, nil)
+	}
+	return s.SetEveningMessageIDs(ctx, []int64{id})
+}
+
+// EveningMessageIDs returns all pages of the last evening summary. The existing
+// scalar value is still accepted, so upgrades preserve pending morning cleanup.
+func (s *Store) EveningMessageIDs(ctx context.Context) ([]int64, error) {
+	value, err := s.get(ctx, keyEveningMessageID)
+	if err != nil || value == "" {
+		return nil, err
+	}
+	if value[0] == '[' {
+		var ids []int64
+		if err := json.Unmarshal([]byte(value), &ids); err != nil {
+			return nil, fmt.Errorf("state %s: %w", keyEveningMessageID, err)
+		}
+		return ids, nil
+	}
+	id, err := strconv.ParseInt(value, 10, 64)
+	if err != nil {
+		return nil, fmt.Errorf("state %s: %w", keyEveningMessageID, err)
+	}
+	if id == 0 {
+		return nil, nil
+	}
+	return []int64{id}, nil
+}
+
+// SetEveningMessageIDs stores all pages; an empty slice clears them.
+func (s *Store) SetEveningMessageIDs(ctx context.Context, ids []int64) error {
+	if len(ids) == 0 {
 		return s.del(ctx, keyEveningMessageID)
 	}
-	return s.set(ctx, keyEveningMessageID, strconv.FormatInt(id, 10))
+	if len(ids) == 1 {
+		return s.set(ctx, keyEveningMessageID, strconv.FormatInt(ids[0], 10))
+	}
+	value, err := json.Marshal(ids)
+	if err != nil {
+		return fmt.Errorf("state %s: %w", keyEveningMessageID, err)
+	}
+	return s.set(ctx, keyEveningMessageID, string(value))
 }
 
 func (s *Store) get(ctx context.Context, key string) (string, error) {

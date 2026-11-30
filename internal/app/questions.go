@@ -84,16 +84,22 @@ func (a *App) askEnd(in intent.Intent, id int64) (string, [][]tg.Button, error) 
 
 // onEnd takes the end chosen under "until when?" and turns the question into what comes next.
 func (a *App) onEnd(ctx context.Context, now time.Time, cb tg.Callback, p store.Pending, in intent.Intent, minutes string) error {
-	if p.Asking != intent.AskEnd {
-		// A double tap, or the question was already answered: the first answer stands.
-		return errStale
-	}
 	duration, err := strconv.Atoi(minutes)
 	if err != nil || duration <= 0 {
 		return fmt.Errorf("bad end button %q", minutes)
 	}
-	in.DurationMin = duration
-	text, keyboard, err := a.advance(ctx, now, p, in)
+	if p.Asking == intent.AskEnd {
+		in.DurationMin = duration
+		if err := a.updateDraft(ctx, p.ID, in, in.Missing(), now); err != nil {
+			return err
+		}
+	} else if p.Asking != "" || in.Missing() != "" || in.DurationMin != duration {
+		// An old button cannot replace an answer that was already saved.
+		return errStale
+	}
+	// Repeating the saved choice retries a failed edit. Leave the draft's update
+	// time unchanged on retry: it is part of the calendar event's idempotency key.
+	text, keyboard, err := a.draftMessage(in, p.ID, now)
 	if err != nil {
 		return err
 	}
@@ -152,8 +158,12 @@ func (a *App) readAnswer(in intent.Intent, asking, text string, now time.Time) (
 		if err != nil {
 			return in, false
 		}
-		in.Start, in.When = a.moment(s, now)
-		in.DurationMin = s.duration
+		start, day := a.moment(s, now)
+		duration, err := s.durationFrom(start)
+		if err != nil {
+			return in, false
+		}
+		in.Start, in.When, in.DurationMin = start, day, duration
 		return in, true
 	case intent.AskTime:
 		s, err := parseWhen(text)
@@ -165,12 +175,22 @@ func (a *App) readAnswer(in intent.Intent, asking, text string, now time.Time) (
 			day = a.resolveDay(s.date, now) // a new date wins over the known one
 		}
 		start := atClock(day, s.clock)
-		in.Start, in.When, in.DurationMin = &start, "", s.duration
+		duration, err := s.durationFrom(&start)
+		if err != nil {
+			return in, false
+		}
+		in.Start, in.When, in.DurationMin = &start, "", duration
 		return in, true
 	case intent.AskEnd:
 		// An end before the start is on the next day, as in /add 23:00-7:00; equal to it is no answer.
-		duration := rangeMinutes(in.Start.In(a.Loc()).Format("15:04"), text)
-		if duration == 0 {
+		start := in.Start.In(a.Loc())
+		s := said{clock: start.Format("15:04")}
+		s.duration = rangeMinutes(s.clock, text)
+		if s.duration == 0 {
+			return in, false
+		}
+		duration, err := s.durationFrom(&start)
+		if err != nil {
 			return in, false
 		}
 		in.DurationMin = duration
