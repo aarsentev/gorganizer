@@ -62,6 +62,7 @@ func TestParsePause(t *testing.T) {
 func TestPauseSilencesTheBot(t *testing.T) {
 	ctx := context.Background()
 	a, send, st := newTestApp(t, withCalendar(), nil)
+	assumeCalendarSynced(t, a)
 	put(t, st,
 		store.Event{ID: "during", Title: "During", Start: at(t, "2026-09-29 15:00")},
 		store.Event{ID: "after", Title: "After", Start: at(t, "2026-09-30 11:00")},

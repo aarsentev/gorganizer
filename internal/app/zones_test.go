@@ -54,6 +54,7 @@ func TestTZCommand(t *testing.T) {
 func TestFlightWarsawToToronto(t *testing.T) {
 	ctx := context.Background()
 	a, send, st := newTestApp(t, withCalendar(), nil)
+	assumeCalendarSynced(t, a)
 	utc := func(s string) time.Time {
 		v, err := time.Parse("2006-01-02 15:04", s)
 		if err != nil {

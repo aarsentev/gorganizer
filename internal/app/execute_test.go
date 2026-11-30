@@ -92,6 +92,7 @@ func TestAddCreatesEvent(t *testing.T) {
 	ctx := context.Background()
 	cal := &fakeCalendar{}
 	a, send, st := newTestApp(t, cal, nil)
+	assumeCalendarSynced(t, a)
 	now := at(t, "2026-09-29 10:00")
 
 	a.HandleText(ctx, now, tg.Message{ChatID: 42, Text: "/add 30.09 9:00-10:00 приём у врача @ клиника на Ленина 12"})
@@ -126,7 +127,10 @@ func TestAddCreatesEvent(t *testing.T) {
 		"⏰ Приём у врача через 60 мин — 09:00, клиника на Ленина 12",
 		"☀️ Сегодня, ср, 30 сен — 1 событие:\n• 09:00–10:00 Приём у врача, клиника на Ленина 12",
 	}
-	if got := send.sent[len(send.sent)-2:]; !sameStrings(got, want) {
+	if len(send.sent) != 3 {
+		t.Fatalf("sent %q, want the card, reminder, and digest", send.sent)
+	}
+	if got := send.sent[1:]; !sameStrings(got, want) {
 		t.Fatalf("after the tick = %q", got)
 	}
 }
