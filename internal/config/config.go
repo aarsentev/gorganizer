@@ -14,7 +14,7 @@ import (
 // Anchors are the named times "/task ... evening" and the day review rely on.
 var Anchors = []string{"morning", "afternoon", "evening", "eod"}
 
-// Languages the interface is designed for. ru and en have texts, the rest fall back to ru.
+// Languages the interface is designed for. ru, en and fr have texts; the rest fall back to ru.
 var Languages = []string{"ru", "en", "fr", "de", "pl"}
 
 type Config struct {

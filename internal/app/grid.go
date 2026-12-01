@@ -45,7 +45,7 @@ func (a *App) sendMoodGrid(ctx context.Context, today time.Time, chatID int64) e
 	for _, entry := range entries {
 		ratings[entry.Day] = entry.Value
 	}
-	data, err := moodgrid.Render(today.Year(), today, ratings)
+	data, err := moodgrid.Render(today.Year(), today, ratings, a.Lang())
 	if err != nil {
 		return err
 	}

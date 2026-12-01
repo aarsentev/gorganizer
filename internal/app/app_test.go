@@ -242,7 +242,7 @@ func TestLangSurvivesRestart(t *testing.T) {
 	if err := a.SetLang(ctx, "es"); err == nil {
 		t.Fatal("SetLang accepted an unsupported language")
 	}
-	if err := a.SetLang(ctx, "pl"); err != nil {
+	if err := a.SetLang(ctx, "fr"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -250,7 +250,7 @@ func TestLangSurvivesRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a.Lang() != "pl" {
-		t.Fatalf("after restart Lang = %s, want pl", a.Lang())
+	if a.Lang() != "fr" {
+		t.Fatalf("after restart Lang = %s, want fr", a.Lang())
 	}
 }

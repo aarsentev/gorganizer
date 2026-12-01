@@ -31,6 +31,11 @@ var locales = map[string]locale{
 	}},
 	// Go's own names are English, only the order differs from Russian.
 	"en": {date: func(t time.Time) string { return t.Format("Mon, Jan 2") }},
+	"fr": {date: func(t time.Time) string {
+		weekdays := [7]string{"dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."}
+		months := [12]string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."}
+		return fmt.Sprintf("%s %d %s", weekdays[t.Weekday()], t.Day(), months[t.Month()-1])
+	}},
 }
 
 // pluralRules pick the form index for n. Rules are grammar, not translation,

@@ -271,7 +271,7 @@ func TestMissingLanguageFallsBackToBase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := tx.render("fr", "evening_empty", nil)
+	got, err := tx.render("de", "evening_empty", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,6 +298,10 @@ func blocks(t *testing.T, file string) []string {
 // TestLanguageFiles guards the groundwork for translations: a language file may only
 // define blocks that exist in the base language and needs date names of its own.
 func TestLanguageFiles(t *testing.T) {
+	tx, err := loadTexts()
+	if err != nil {
+		t.Fatal(err)
+	}
 	base := blocks(t, "messages/"+baseLang+".tmpl")
 	files, _ := fs.Glob(messageFiles, "messages/*.tmpl")
 	for _, f := range files {
@@ -308,6 +312,11 @@ func TestLanguageFiles(t *testing.T) {
 		}
 		if _, ok := locales[lang]; !ok {
 			t.Errorf("%s: no locale (weekday and month names) for %s", f, lang)
+		}
+		for name, sample := range renderSamples() {
+			if _, err := tx.render(lang, sample.block, sample.data); err != nil {
+				t.Errorf("%s/%s: %v", lang, name, err)
+			}
 		}
 		have := blocks(t, f)
 		for _, name := range have {
@@ -328,11 +337,10 @@ func TestLanguageFiles(t *testing.T) {
 	}
 }
 
-// TestReadyLanguagesAreComplete: ru and en are finished translations, a new block
-// must be added to both.
+// TestReadyLanguagesAreComplete: every finished translation must have each block.
 func TestReadyLanguagesAreComplete(t *testing.T) {
 	base := blocks(t, "messages/"+baseLang+".tmpl")
-	for _, lang := range []string{"en"} {
+	for _, lang := range []string{"en", "fr"} {
 		have := blocks(t, "messages/"+lang+".tmpl")
 		for _, name := range base {
 			if !slices.Contains(have, name) {

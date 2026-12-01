@@ -65,7 +65,7 @@ func TestMoodCheckinDelivery(t *testing.T) {
 }
 
 func TestMoodAnswerSavesOriginalDay(t *testing.T) {
-	for _, lang := range []string{"en", "ru"} {
+	for _, lang := range []string{"en", "ru", "fr"} {
 		t.Run(lang, func(t *testing.T) {
 			ctx := context.Background()
 			a, send, st := newTestApp(t, nil, nil)
@@ -106,6 +106,8 @@ func TestMoodAnswerSavesOriginalDay(t *testing.T) {
 			want := "Saved: 4/5"
 			if lang == "ru" {
 				want = "Записано: 4/5"
+			} else if lang == "fr" {
+				want = "Enregistré : 4/5"
 			}
 			e := lastEdit(t, send)
 			if e.messageID != 1 || !strings.Contains(e.text, want) || !strings.Contains(e.text, "2026-11-21") || e.keyboard[0][3].Text != "✓ 🙂 4" {

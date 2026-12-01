@@ -1,0 +1,197 @@
+{{/* Same block names as ru.tmpl. Keep every block translated. */}}
+
+{{define "tz"}}{{.Zone}} ({{gmt .Now}}), il est {{clock .Now}}{{end}}
+{{define "tz_current"}}{{template "tz" .}}
+Changer : /tz paris ou /tz Europe/Paris{{end}}
+{{define "tz_unknown"}}Fuseau « {{.}} » introuvable. Exemple : /tz paris ou /tz Europe/Paris{{end}}
+{{define "tz_from_calendar"}}Fuseau horaire repris de Google Agenda : {{template "tz" .}}{{end}}
+
+{{define "lang"}}Langue : {{.Lang}}. Disponibles : {{template "lang_list" .Available}}{{end}}
+{{define "lang_unknown"}}Langue « {{.Lang}} » indisponible. Disponibles : {{template "lang_list" .Available}}{{end}}
+{{define "lang_list"}}{{range $i, $lang := .}}{{if $i}}, {{end}}{{$lang}}{{end}}{{end}}
+
+{{define "help"}}
+{{range .}}/{{.Name}} — {{.Description}}
+{{end}}
+Envoyez du texte : je vous demanderai s’il s’agit d’une tâche ou d’une note.
+{{end}}
+
+{{define "cmd_today"}}Programme du jour{{end}}
+{{define "cmd_add"}}Événement : /add 30.09 9:00-10:00 Médecin{{end}}
+{{define "cmd_cancel"}}Abandonner l’événement en cours de création{{end}}
+{{define "cmd_task"}}Tâche : /task récupérer le colis demain matin{{end}}
+{{define "cmd_note"}}Note : une idée, un fait, un lien{{end}}
+{{define "cmd_inbox"}}Boîte de notes{{end}}
+{{define "cmd_trackers"}}Activer ou suspendre le suivi de l’humeur{{end}}
+{{define "cmd_grid"}}Grille annuelle de l’humeur : /grid mood{{end}}
+{{define "cmd_tz"}}Fuseau horaire : /tz paris{{end}}
+{{define "cmd_pause"}}Pause : /pause 3d, /pause off{{end}}
+{{define "cmd_status"}}Version, fuseau, pause, agenda{{end}}
+{{define "cmd_lang"}}Langue : /lang fr{{end}}
+
+{{define "pause_on"}}⏸ En pause jusqu’au {{date .}} à {{clock .}}. Reprendre : /pause off{{end}}
+{{define "pause_off"}}▶️ Aucune pause. Suspendre : /pause 3d ou /pause 12h{{end}}
+{{define "pause_usage"}}Exemple : /pause 3d, /pause 12h, /pause off. Un an maximum.{{end}}
+
+{{define "title"}}{{summary (or . "(sans titre)")}}{{end}}
+
+{{define "event_line"}}
+{{- if .AllDay}}toute la journée{{else}}{{clock .Start}}{{if not .End.IsZero}}–{{clock .End}}{{end}}{{end}} {{template "title" .Title}}
+{{- with .Location}}, {{summary .}}{{end}}
+{{- end}}
+
+{{define "reminder"}}
+⏰ {{template "title" .Event.Title}} dans {{.Minutes}} min — {{clock .Event.Start}}{{with .Event.Location}}, {{summary .}}{{end}}
+{{end}}
+
+{{define "evening"}}
+📅 Demain, {{date .Day}} :
+{{range .Events}}• {{template "event_line" .}}
+{{end}}
+{{end}}
+
+{{define "evening_empty"}}
+📅 Rien de prévu demain, profitez-en pour vous reposer
+{{end}}
+
+{{define "digest"}}
+☀️ Aujourd’hui, {{date .Day}}
+{{- if .NoCalendar}}{{if not .Tasks}}, aucune tâche{{end}}
+{{- else if .Events}} — {{len .Events}} {{plural (len .Events) "événement" "événements"}} :
+{{range .Events}}• {{template "event_line" .}}
+{{end}}
+{{- else}}, aucun événement
+{{end}}
+{{- if .Tasks}}
+Tâches :
+{{range .Tasks}}☐ {{summary .Title}}
+{{end}}
+{{- end}}
+{{end}}
+
+{{define "when"}}{{if .Today}}aujourd’hui{{else if .Tomorrow}}demain{{else}}le {{date .T}}{{end}} à {{clock .T}}{{end}}
+
+{{define "task_card"}}
+☐ {{summary .Title}}
+Rappel {{template "when" .When}}, bilan {{template "when" .Checkin}}
+{{end}}
+
+{{define "task_usage"}}Exemple : /task récupérer le colis demain matin
+À la fin du texte : matin, après-midi, soir ou 18:30, avec « demain » si nécessaire. Sans heure, le rappel est prévu le soir.{{end}}
+{{define "task_cancelled"}}✕ {{summary .Title}} — tâche annulée{{end}}
+{{define "task_reminder"}}⏰ {{summary .Title}}{{end}}
+{{define "task_done"}}☑ {{summary .Title}}{{end}}
+{{define "task_moved"}}⏰ {{summary .Title}} → {{template "when" .When}}{{end}}
+
+{{define "checkin"}}
+🌙 Bilan de la journée :
+{{range .Tasks}}{{.N}}. {{template "checkin_mark" .}} {{summary .Title}}{{if eq .State "moved"}} ({{template "when" .When}}){{end}}
+{{end}}
+{{end}}
+
+{{define "checkin_mark"}}{{if eq .State "done"}}☑{{else if eq .State "cancelled"}}✕{{else if eq .State "moved"}}→{{else}}☐{{end}}{{end}}
+
+{{define "note_saved"}}📥 Note enregistrée{{end}}
+{{define "note_usage"}}Exemple : /note dimensions des pneus 205/55 R16{{end}}
+{{define "ask_kind"}}Tâche ou note ?{{end}}
+{{define "ask_lost"}}Le message d’origine est introuvable. Renvoyez le texte.{{end}}
+{{define "unknown_command"}}Commande inconnue : {{.}}{{end}}
+{{define "stale_button"}}Cette action n’est plus disponible{{end}}
+{{define "press_failed"}}Une erreur s’est produite, réessayez{{end}}
+{{define "inbox_empty"}}📥 La boîte de notes est vide{{end}}
+
+{{define "inbox"}}
+📥 Notes : {{.Open}}{{if gt .Pages 1}} · page {{.Page}}/{{.Pages}}{{end}}
+{{range .Notes}}{{.N}}. {{if .Done}}☑{{else}}☐{{end}} {{.Text}}
+{{end}}
+{{end}}
+
+{{define "btn_ok"}}✓ OK{{end}}
+{{define "btn_time"}}✎ Heure{{end}}
+{{define "btn_cancel"}}✕ Annuler{{end}}
+{{define "btn_create"}}✓ Créer{{end}}
+{{define "btn_done"}}Terminé{{end}}
+{{define "btn_hour"}}Dans une heure{{end}}
+{{define "btn_at"}}À {{clock .}}{{end}}
+{{define "btn_tomorrow"}}Demain{{end}}
+{{define "btn_morning"}}Matin{{end}}
+{{define "btn_afternoon"}}Après-midi{{end}}
+{{define "btn_evening"}}Soir{{end}}
+{{define "btn_eod"}}Fin de journée{{end}}
+{{define "btn_chk_done"}}{{.}} ✓{{end}}
+{{define "btn_chk_tomorrow"}}{{.}} → demain{{end}}
+{{define "btn_chk_delete"}}{{.}} ✕{{end}}
+{{define "btn_chk_state"}}{{.N}} {{template "checkin_mark" .}}{{end}}
+{{define "btn_note"}}{{.N}} {{if .Done}}☑{{else}}✓{{end}}{{end}}
+{{define "btn_first"}}«{{end}}
+{{define "btn_prev"}}‹{{end}}
+{{define "btn_next"}}›{{end}}
+{{define "btn_last"}}»{{end}}
+{{define "btn_as_task"}}☐ Tâche{{end}}
+{{define "btn_as_note"}}📥 Note{{end}}
+
+{{define "grid_usage"}}Utilisez /grid mood pour voir votre humeur sur l’année.{{end}}
+{{define "grid_empty"}}Aucune humeur enregistrée pour {{.}}. Réglez les questions du soir avec /trackers.{{end}}
+{{define "grid_caption"}}Humeur · {{.}}{{end}}
+{{define "grid_failed"}}Impossible d’envoyer la grille d’humeur. Réessayez avec /grid mood.{{end}}
+{{define "trackers_failed"}}Impossible d’ouvrir les réglages du suivi de l’humeur. Réessayez avec /trackers.{{end}}
+{{define "tracker_mood_question"}}Comment était votre humeur aujourd’hui ?{{end}}
+{{define "btn_mood_answer"}}{{if .Selected}}✓ {{end}}{{.Emoji}} {{.Value}}{{end}}
+{{define "mood_saved"}}Enregistré : {{.}}/5{{end}}
+{{define "tracker_mood_scale"}}😞 Très mauvaise · 🙁 Mauvaise · 😐 Moyenne · 🙂 Bonne · 😄 Excellente{{end}}
+{{define "mood_checkin"}}🌙 Humeur · {{.}}
+{{template "tracker_mood_question" .}}
+{{template "tracker_mood_scale" .}}{{end}}
+{{define "mood_settings"}}Humeur · {{if .Enabled}}Suivi actif{{else if .Exists}}En pause{{else}}Suivi désactivé{{end}}
+Question du soir : {{.Clock}} ({{.Zone}})
+
+{{template "tracker_mood_question" .}}
+{{template "tracker_mood_scale" .}}
+
+{{if .Exists}}Vos réponses précédentes sont conservées.{{else}}Activez le suivi pour enregistrer votre humeur chaque jour.{{end}}{{end}}
+{{define "btn_tracker_enable"}}Activer{{end}}
+{{define "btn_tracker_pause"}}Mettre en pause{{end}}
+
+{{define "event_card"}}
+📅 {{summary .Title}}
+{{date .Start}}, {{clock .Start}}–{{if not .SameDay}}{{date .End}}, {{end}}{{clock .End}} ({{.Zone}})
+{{- with .Location}}
+📍 {{summary .}}
+{{- end}}
+{{- if .Created}}
+✓ Dans l’agenda
+{{- else if .Failed}}
+⚠️ Impossible d’enregistrer l’événement dans l’agenda. Appuyez à nouveau sur Créer.
+{{- else if .RemindNow}}
+Rappel immédiat
+{{- else if .Remind}}
+Rappel {{template "when" .Remind}}
+{{- end}}
+{{end}}
+
+{{define "add_usage"}}Exemple : /add 30.09 9:00-10:00 Médecin @ cabinet
+Date en chiffres, heures de début et de fin, lieu après @.{{end}}
+{{define "ask_when"}}{{summary .Title}}
+Quand ? Exemple : 30.09 9:00{{end}}
+{{define "ask_time"}}{{summary .Title}} — {{date .Day}}
+À quelle heure ? Exemple : 9:00 ou 9:00-10:00{{end}}
+{{define "ask_end"}}{{summary .Title}} — {{date .Start}}, {{clock .Start}}
+Jusqu’à quelle heure ?{{end}}
+{{define "btn_end"}}{{clock .}}{{end}}
+{{define "add_past"}}Cette heure est déjà passée : {{date .}} à {{clock .}}{{end}}
+{{define "add_no_calendar"}}Aucun agenda connecté{{end}}
+{{define "event_cancelled"}}✕ {{summary .Title}} — événement annulé{{end}}
+{{define "cancel_nothing"}}Rien à annuler{{end}}
+
+{{define "build_version"}}Version {{.Version}}{{if not .Built.IsZero}}, compilée le {{date .Built}} à {{clock .Built}}{{end}}{{end}}
+{{define "build"}}{{template "build_version" .}}
+Telegram ✓ · base de données {{if .DBErr}}⚠️ {{.DBErr}}{{else}}✓ (schéma {{.Schema}}){{end}} · agenda {{if .NoCalendar}}non connecté{{else if .CalendarErr}}⚠️ {{.CalendarErr}}{{else}}✓{{end}}{{end}}
+
+{{define "status"}}{{template "build_version" .}}
+{{template "tz" .TZ}}
+{{if .Paused.IsZero}}Aucune pause{{else}}⏸ En pause jusqu’au {{date .Paused}} à {{clock .Paused}}{{end}}
+Agenda{{if .NoCalendar}} non connecté
+{{- else if not .Sync.Failing.IsZero}} ⚠️ aucune synchronisation depuis le {{date .Sync.Failing}} à {{clock .Sync.Failing}} : {{.Sync.Err}}
+{{- else if .Sync.OK.IsZero}} pas encore synchronisé
+{{- else}} ✓ synchronisé à {{clock .Sync.OK}}{{end}}
+À traiter : {{.Tasks}} {{plural .Tasks "tâche" "tâches"}}, {{.Notes}} {{plural .Notes "note" "notes"}}{{end}}

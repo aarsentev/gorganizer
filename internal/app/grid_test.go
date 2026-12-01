@@ -21,6 +21,7 @@ func TestGridUsesLocalYearAndSavedMood(t *testing.T) {
 		want                                 map[string]int
 	}{
 		{"Europe/Warsaw", "en", store.TrackerActive, "Mood · 2026", "/grid@organizer", map[string]int{"2026-01-01": 5}},
+		{"Europe/Paris", "fr", store.TrackerActive, "Humeur · 2026", "/grid mood", map[string]int{"2026-01-01": 5}},
 		{"America/Toronto", "ru", store.TrackerPaused, "Настроение · 2025", "/grid@organizer mood", map[string]int{"2025-12-31": 2}},
 	} {
 		t.Run(tc.zone, func(t *testing.T) {
@@ -39,7 +40,7 @@ func TestGridUsesLocalYearAndSavedMood(t *testing.T) {
 			}
 			a.HandleText(ctx, now, tg.Message{ChatID: 42, Text: tc.command})
 			today := now.In(a.Loc())
-			want, err := moodgrid.Render(today.Year(), today, tc.want)
+			want, err := moodgrid.Render(today.Year(), today, tc.want, tc.lang)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -65,7 +66,7 @@ func TestGridUsesLocalYearAndSavedMood(t *testing.T) {
 func TestGridEmptyUsageAndStoreFailure(t *testing.T) {
 	ctx := context.Background()
 	now := at(t, "2026-11-24 12:00")
-	for _, lang := range []string{"en", "ru"} {
+	for _, lang := range []string{"en", "ru", "fr"} {
 		t.Run(lang, func(t *testing.T) {
 			a, send, st := newTestApp(t, nil, func(c *config.Config) { c.Lang = lang })
 			for _, command := range []string{"/grid", "/grid workout", "/grid mood 2025"} {

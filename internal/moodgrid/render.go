@@ -35,10 +35,10 @@ var (
 	}
 )
 
-// Render returns a PNG with English labels and Monday-first weeks. Ratings are
+// Render returns a PNG with localized labels and Monday-first weeks. Ratings are
 // keyed by YYYY-MM-DD, with values 1–5. Today uses the caller's local calendar.
 // Missing days have no rating; future days are outlined. Padding is left blank.
-func Render(year int, today time.Time, ratings map[string]int) ([]byte, error) {
+func Render(year int, today time.Time, ratings map[string]int, lang string) ([]byte, error) {
 	if year < 1 || year > 9998 || today.IsZero() {
 		return nil, fmt.Errorf("mood grid: invalid year or current date")
 	}
@@ -76,16 +76,17 @@ func Render(year int, today time.Time, ratings map[string]int) ([]byte, error) {
 		d := font.Drawer{Dst: img, Src: image.NewUniform(c), Face: f, Dot: fixed.P(x, y)}
 		d.DrawString(s)
 	}
-	text(40, 54, fmt.Sprintf("Mood · %d", year), title, ink)
-	text(40, 86, fmt.Sprintf("%d days recorded · As of %s", len(ratings), today.Format("02 Jan 2006")), face, muted)
-	for row, name := range []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"} {
+	labels := textsFor(lang, year, today, len(ratings))
+	text(40, 54, labels.title, title, ink)
+	text(40, 86, labels.subtitle, face, muted)
+	for row, name := range labels.weekdays {
 		text(40, gridTop+row*step+15, name, face, muted)
 	}
 	for d := first; d.Year() == year; d = d.AddDate(0, 0, 1) {
 		index := offset + d.YearDay() - 1
 		x, y := gridLeft+(index/7)*step, gridTop+(index%7)*step
 		if d.Day() == 1 {
-			text(x, gridTop-16, d.Format("Jan"), face, muted)
+			text(x, gridTop-16, labels.months[d.Month()-1], face, muted)
 		}
 		r := image.Rect(x, y, x+cell, y+cell)
 		day := d.Format(time.DateOnly)
@@ -99,17 +100,17 @@ func Render(year int, today time.Time, ratings map[string]int) ([]byte, error) {
 			box(r, missing)
 		}
 	}
-	for i, label := range []string{"1  Very low", "2  Low", "3  Okay", "4  Good", "5  Great"} {
+	for i, label := range labels.ratings {
 		x := 40 + i*245
 		box(image.Rect(x, 330, x+cell, 330+cell), moods[i])
 		text(x+28, 345, label, face, ink)
 	}
 	box(image.Rect(40, 382, 40+cell, 382+cell), missing)
-	text(68, 397, "No entry", face, muted)
+	text(68, 397, labels.noEntry, face, muted)
 	r := image.Rect(250, 382, 250+cell, 382+cell)
 	box(r, future)
 	box(r.Inset(1), background)
-	text(278, 397, "Future", face, muted)
+	text(278, 397, labels.future, face, muted)
 	var out bytes.Buffer
 	if err := png.Encode(&out, img); err != nil {
 		return nil, fmt.Errorf("encode mood grid: %w", err)

@@ -55,7 +55,7 @@ func TestSplitMessageUnicodeAndLines(t *testing.T) {
 }
 
 func TestLargePlansKeepEveryItem(t *testing.T) {
-	for _, lang := range []string{"ru", "en"} {
+	for _, lang := range []string{"ru", "en", "fr"} {
 		for _, mode := range []string{"digest", "today", "evening"} {
 			t.Run(lang+"/"+mode, func(t *testing.T) {
 				ctx := context.Background()
@@ -140,7 +140,7 @@ func TestEveningPagesSurviveRestartAndCleanup(t *testing.T) {
 }
 
 func TestLargeCheckinPagesKeepTheirButtons(t *testing.T) {
-	for _, lang := range []string{"ru", "en"} {
+	for _, lang := range []string{"ru", "en", "fr"} {
 		t.Run(lang, func(t *testing.T) {
 			ctx := context.Background()
 			a, send, st := newTestApp(t, nil, nil)

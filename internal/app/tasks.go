@@ -16,11 +16,14 @@ import (
 var (
 	anchorWords = map[string]string{
 		"morning": "morning", "утром": "morning", "утро": "morning",
+		"matin":     "morning",
 		"afternoon": "afternoon", "днём": "afternoon", "днем": "afternoon",
+		"après-midi": "afternoon", "apres-midi": "afternoon", "après‑midi": "afternoon",
 		"evening": "evening", "вечером": "evening", "вечер": "evening",
-		"eod": "eod",
+		"soir": "evening",
+		"eod":  "eod",
 	}
-	tomorrowWords = map[string]bool{"tomorrow": true, "завтра": true}
+	tomorrowWords = map[string]bool{"tomorrow": true, "завтра": true, "demain": true}
 )
 
 var errNoTitle = errors.New("no title")

@@ -45,13 +45,19 @@ func TestLang(t *testing.T) {
 	now := at(t, "2026-09-29 10:00")
 
 	a.HandleText(ctx, now, tg.Message{ChatID: 42, Text: "/lang"})
-	a.HandleText(ctx, now, tg.Message{ChatID: 42, Text: "/lang fr"}) // planned, but no messages file yet
+	a.HandleText(ctx, now, tg.Message{ChatID: 42, Text: "/lang de"}) // planned, but no messages file yet
+	a.HandleText(ctx, now, tg.Message{ChatID: 42, Text: "/lang FR"})
+	a.HandleText(ctx, now, tg.Message{ChatID: 42, Text: "/today"})
+	a.HandleText(ctx, now, tg.Message{ChatID: 42, Text: "/lang zz"})
 	a.HandleText(ctx, now, tg.Message{ChatID: 42, Text: "/lang EN"})
 
 	want := []string{
-		"Язык: ru. Доступно: en, ru",
-		"Нет языка «fr». Доступно: en, ru",
-		"Language: en. Available: en, ru",
+		"Язык: ru. Доступно: en, fr, ru",
+		"Нет языка «de». Доступно: en, fr, ru",
+		"Langue : fr. Disponibles : en, fr, ru",
+		"☀️ Aujourd’hui, mar. 29 sept., aucune tâche",
+		"Langue « zz » indisponible. Disponibles : en, fr, ru",
+		"Language: en. Available: en, fr, ru",
 	}
 	if !sameStrings(send.sent, want) {
 		t.Fatalf("sent %q, want %q", send.sent, want)
@@ -60,7 +66,8 @@ func TestLang(t *testing.T) {
 		t.Fatalf("Lang = %s", a.Lang())
 	}
 	// The menu follows the language, and only an actual switch republishes it.
-	if len(send.menus) != 1 || send.menus[0][0].Description != "Today's plan" {
+	if len(send.menus) != 2 || send.menus[0][0].Description != "Programme du jour" ||
+		send.menus[1][0].Description != "Today's plan" {
 		t.Fatalf("menus = %v", send.menus)
 	}
 }

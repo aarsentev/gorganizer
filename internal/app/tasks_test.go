@@ -19,6 +19,13 @@ func TestParseTask(t *testing.T) {
 	}{
 		{"забрать запчасть вечером", "Забрать запчасть", "2026-09-29 18:00"},
 		{"pick up the part evening", "Pick up the part", "2026-09-29 18:00"},
+		{"récupérer le colis demain matin", "Récupérer le colis", "2026-09-30 09:00"},
+		{"appeler la banque après-midi", "Appeler la banque", "2026-09-29 14:00"},
+		{"appeler la banque apres-midi demain", "Appeler la banque", "2026-09-30 14:00"},
+		{"appeler la banque après‑midi", "Appeler la banque", "2026-09-29 14:00"},
+		{"acheter du pain SOIR", "Acheter du pain", "2026-09-29 18:00"},
+		{"appeler demain 9:30", "Appeler", "2026-09-30 09:30"},
+		{"préparer demain le colis", "Préparer demain le colis", "2026-09-29 18:00"},
 		{"buy bread", "Buy bread", "2026-09-29 18:00"},
 		{"call the bank 9:30", "Call the bank", "2026-09-30 09:30"},
 		{"call the bank 14:15", "Call the bank", "2026-09-29 14:15"},
@@ -38,7 +45,7 @@ func TestParseTask(t *testing.T) {
 		}
 	}
 
-	for _, args := range []string{"", "evening", "tomorrow 18:00"} {
+	for _, args := range []string{"", "evening", "tomorrow 18:00", "demain matin"} {
 		if _, _, err := a.parseTask(args, now); err == nil {
 			t.Errorf("%q: want an error for a missing title", args)
 		}
