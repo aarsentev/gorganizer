@@ -29,7 +29,7 @@ func (a *App) HandleCallback(ctx context.Context, now time.Time, cb tg.Callback)
 	case "card", "rem", "chk":
 		err = a.onTask(ctx, now, cb, kind, id, action)
 	case "tasks":
-		err = a.onTaskList(ctx, cb, id, action)
+		err = a.onTaskList(ctx, now, cb, id, action)
 	case "inb":
 		err = a.onInbox(ctx, cb, id, action)
 	case "ask":
