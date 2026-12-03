@@ -25,6 +25,8 @@ func (a *App) HandleText(ctx context.Context, now time.Time, m tg.Message) {
 		a.handleCancel(ctx, m.ChatID)
 	case "/task":
 		a.handleTask(ctx, now, m.ChatID, args)
+	case "/tasks":
+		a.handleTasks(ctx, m.ChatID)
 	case "/note":
 		a.handleNote(ctx, now, m.ChatID, args)
 	case "/inbox":

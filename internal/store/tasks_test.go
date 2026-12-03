@@ -114,6 +114,34 @@ func TestOpenTasksDue(t *testing.T) {
 	}
 }
 
+func TestOpenTasks(t *testing.T) {
+	ctx := context.Background()
+	s := open(t)
+	now := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	future, _ := s.CreateTask(ctx, "Future", now.Add(48*time.Hour), now)
+	overdue, _ := s.CreateTask(ctx, "Already reminded", now.Add(-time.Hour), now)
+	sameTime, _ := s.CreateTask(ctx, "Same future time", now.Add(48*time.Hour), now)
+	if err := s.MarkTaskReminded(ctx, overdue, now.Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	for _, status := range []string{TaskDone, TaskCancelled} {
+		id, err := s.CreateTask(ctx, status, now, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.SetTaskStatus(ctx, id, status); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := s.OpenTasks(ctx)
+	if err != nil || !sameIDs(taskIDs(got), []int64{overdue, future, sameTime}) {
+		t.Fatalf("OpenTasks = %v, %v", taskIDs(got), err)
+	}
+	if !got[0].Reminded {
+		t.Fatal("listing tasks changed the reminder state")
+	}
+}
+
 func TestDisarmDueTasks(t *testing.T) {
 	ctx := context.Background()
 	s := open(t)

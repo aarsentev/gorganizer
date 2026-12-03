@@ -65,6 +65,11 @@ func (s *Store) OpenTasksBefore(ctx context.Context, t time.Time) ([]Task, error
 	return s.queryTasks(ctx, "WHERE status = 'open' AND remind_utc < ? ORDER BY remind_utc, id", t.Unix())
 }
 
+// OpenTasks includes future and already-reminded tasks, earliest reminder first.
+func (s *Store) OpenTasks(ctx context.Context) ([]Task, error) {
+	return s.queryTasks(ctx, "WHERE status = 'open' ORDER BY remind_utc, id")
+}
+
 // OpenTasksDue returns open tasks whose reminder time has come, reminded or not.
 func (s *Store) OpenTasksDue(ctx context.Context, now time.Time) ([]Task, error) {
 	return s.queryTasks(ctx, "WHERE status = 'open' AND remind_utc <= ? ORDER BY remind_utc, id", now.Unix())

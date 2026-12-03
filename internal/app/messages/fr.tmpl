@@ -20,6 +20,7 @@ Envoyez du texte : je vous demanderai s’il s’agit d’une tâche ou d’une 
 {{define "cmd_add"}}Événement : /add 30.09 9:00-10:00 Médecin{{end}}
 {{define "cmd_cancel"}}Abandonner l’événement en cours de création{{end}}
 {{define "cmd_task"}}Tâche : /task récupérer le colis demain matin{{end}}
+{{define "cmd_tasks"}}Toutes les tâches en cours{{end}}
 {{define "cmd_note"}}Note : une idée, un fait, un lien{{end}}
 {{define "cmd_inbox"}}Boîte de notes{{end}}
 {{define "cmd_trackers"}}Activer ou suspendre le suivi de l’humeur{{end}}
@@ -82,6 +83,15 @@ Rappel {{template "when" .When}}, bilan {{template "when" .Checkin}}
 {{define "task_reminder"}}⏰ {{summary .Title}}{{end}}
 {{define "task_done"}}☑ {{summary .Title}}{{end}}
 {{define "task_moved"}}⏰ {{summary .Title}} → {{template "when" .When}}{{end}}
+
+{{define "tasks_empty"}}☐ Aucune tâche en cours{{end}}
+{{define "tasks_failed"}}Impossible de charger les tâches. Réessayez avec /tasks.{{end}}
+{{define "tasks"}}☐ Tâches en cours : {{.Total}}{{if gt .Pages 1}} · page {{.Page}}/{{.Pages}}{{end}}
+Rappels · {{.Zone}}
+{{range .Tasks}}
+{{.N}}. {{summary .Title}}
+⏰ {{date .Remind}} {{.Remind.Year}}, {{clock .Remind}}
+{{end}}{{end}}
 
 {{define "checkin"}}
 🌙 Bilan de la journée :
