@@ -8,15 +8,16 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"go-organizer/internal/store"
 	"go-organizer/internal/tg"
 )
 
 // Notes are things to remember, not actions: an idea, a fact, a link. /note or the
 // "note" answer to the question about plain text puts them in the inbox,
-// /inbox shows it page by page and each note can be marked as handled.
+// /inbox shows it page by page; each note can be opened or marked as handled.
 
 const (
-	inboxPageSize = 5   // notes per page: their buttons fit one row
+	inboxPageSize = 5   // each note gets a row with Done/Undo and Open
 	noteMaxRunes  = 200 // a page of notes stays well under Telegram's 4096 characters
 )
 
@@ -61,11 +62,27 @@ func (a *App) handleInbox(ctx context.Context, chatID int64) {
 	}
 }
 
-// onInbox handles the buttons under the inbox: a note's button toggles it and redraws
-// the same notes, the arrows show another page.
+// onInbox opens a note in new messages, toggles its state on the current page,
+// or navigates to another page. Opening never changes the inbox or the note.
 func (a *App) onInbox(ctx context.Context, cb tg.Callback, id int64, action string) error {
 	var ids []int64
 	switch action {
+	case "open":
+		note, err := a.store.Note(ctx, id)
+		if errors.Is(err, store.ErrNotFound) {
+			return errStale
+		}
+		if err != nil {
+			return err
+		}
+		var messages []outgoingMessage
+		for _, part := range splitMessageParts(note.Text) {
+			if strings.TrimSpace(part) != "" {
+				messages = append(messages, outgoingMessage{text: part})
+			}
+		}
+		_, err = a.sendMessages(ctx, cb.ChatID, messages)
+		return err
 	case "done", "undo":
 		if err := a.store.SetNoteDone(ctx, id, action == "done"); err != nil {
 			return err
@@ -147,7 +164,7 @@ func (a *App) renderInbox(ctx context.Context, ids, open []int64) (string, [][]t
 	}
 
 	view := inboxView{Open: len(open)}
-	var row []tg.Button
+	var keyboard [][]tg.Button
 	for i, id := range ids {
 		n, err := a.store.Note(ctx, id)
 		if err != nil {
@@ -159,9 +176,11 @@ func (a *App) renderInbox(ctx context.Context, ids, open []int64) (string, [][]t
 		if n.Done {
 			action = "undo"
 		}
-		row = append(row, tg.Button{Text: a.label("btn_note", line), Data: buttonData("inb", id, action)})
+		keyboard = append(keyboard, []tg.Button{
+			{Text: a.label("btn_note", line), Data: buttonData("inb", id, action)},
+			{Text: a.label("btn_note_open", line.N), Data: buttonData("inb", id, "open")},
+		})
 	}
-	keyboard := [][]tg.Button{row}
 
 	// Pages are counted around this one: closed notes shift the pages, never the arithmetic.
 	first, last := ids[0], ids[len(ids)-1]

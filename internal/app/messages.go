@@ -19,6 +19,18 @@ type outgoingMessage struct {
 // UTF-16 units conservatively also keeps messages containing emoji within the limit.
 func splitMessage(text string) []string {
 	var parts []string
+	for _, part := range splitMessageParts(text) {
+		if part = strings.TrimSpace(part); part != "" {
+			parts = append(parts, part)
+		}
+	}
+	return parts
+}
+
+// splitMessageParts keeps whitespace at page boundaries so opening a note does
+// not lose indentation or blank lines. Callers must omit entirely blank parts.
+func splitMessageParts(text string) []string {
+	var parts []string
 	for text != "" {
 		end, units, lineEnd := len(text), 0, 0
 		for i, r := range text {
@@ -38,9 +50,7 @@ func splitMessage(text string) []string {
 				lineEnd = i + 1
 			}
 		}
-		if part := strings.TrimSpace(text[:end]); part != "" {
-			parts = append(parts, part)
-		}
+		parts = append(parts, text[:end])
 		text = text[end:]
 	}
 	return parts
