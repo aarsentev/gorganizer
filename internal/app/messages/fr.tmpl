@@ -24,7 +24,7 @@ Envoyez du texte : je vous demanderai s’il s’agit d’une tâche ou d’une 
 {{define "cmd_note"}}Note : une idée, un fait, un lien{{end}}
 {{define "cmd_inbox"}}Boîte de notes{{end}}
 {{define "cmd_trackers"}}Activer ou suspendre le suivi de l’humeur{{end}}
-{{define "cmd_grid"}}Grille annuelle de l’humeur : /grid mood{{end}}
+{{define "cmd_grid"}}Grille annuelle de l’humeur : /grid mood [année]{{end}}
 {{define "cmd_tz"}}Fuseau horaire : /tz paris{{end}}
 {{define "cmd_pause"}}Pause : /pause 3d, /pause off{{end}}
 {{define "cmd_status"}}Version, fuseau, pause, agenda{{end}}
@@ -141,10 +141,11 @@ Rappels · {{.Zone}}
 {{define "btn_as_task"}}☐ Tâche{{end}}
 {{define "btn_as_note"}}📥 Note{{end}}
 
-{{define "grid_usage"}}Utilisez /grid mood pour voir votre humeur sur l’année.{{end}}
+{{define "grid_usage"}}Utilisez /grid pour cette année ou /grid mood 2025 pour choisir l’année.
+Indiquez une année passée ou en cours, sur quatre chiffres.{{end}}
 {{define "grid_empty"}}Aucune humeur enregistrée pour {{.}}. Réglez les questions du soir avec /trackers.{{end}}
 {{define "grid_caption"}}Humeur · {{.}}{{end}}
-{{define "grid_failed"}}Impossible d’envoyer la grille d’humeur. Réessayez avec /grid mood.{{end}}
+{{define "grid_failed"}}Impossible d’envoyer la grille d’humeur. Réessayez avec la même commande.{{end}}
 {{define "trackers_failed"}}Impossible d’ouvrir les réglages du suivi de l’humeur. Réessayez avec /trackers.{{end}}
 {{define "tracker_mood_question"}}Comment était votre humeur aujourd’hui ?{{end}}
 {{define "btn_mood_answer"}}{{if .Selected}}✓ {{end}}{{.Emoji}} {{.Value}}{{end}}
