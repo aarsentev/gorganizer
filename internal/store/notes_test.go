@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -62,5 +63,64 @@ func TestMissingNote(t *testing.T) {
 	}
 	if ids, err := s.OpenNoteIDs(ctx); err != nil || len(ids) != 0 {
 		t.Fatalf("open = %v, %v; want empty", ids, err)
+	}
+}
+
+func TestSearchNotes(t *testing.T) {
+	ctx := context.Background()
+	s := open(t)
+	now := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+	texts := []string{
+		strings.Repeat("details\n", 100) + "Passport 42",
+		"Rendez-vous à l’ÉCOLE",
+		"СЕРЫЙ ЁЖИК",
+		"discount 20%_off",
+		"PASSPORT renewal",
+		"Passport copy",
+		"An unrelated note",
+	}
+	for _, text := range texts {
+		if _, err := s.CreateNote(ctx, text, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.SetNoteDone(ctx, 1, true); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		query string
+		limit int
+		ids   []int64
+		total int
+	}{
+		{"passport", 2, []int64{6, 5}, 3},
+		{"  pAsSpOrT  ", 5, []int64{6, 5, 1}, 3},
+		{"passport 42", 5, []int64{1}, 1}, // Full text of a handled note.
+		{"école", 5, []int64{2}, 1},
+		{"ёЖиК", 5, []int64{3}, 1},
+		{"%_", 5, []int64{4}, 1}, // SQL wildcards are literal text.
+		{"' OR 1=1 --", 5, nil, 0},
+		{"missing", 5, nil, 0},
+		{" \n\t", 5, nil, 0},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			notes, total, err := s.SearchNotes(ctx, tc.query, tc.limit)
+			if err != nil || total != tc.total {
+				t.Fatalf("total = %d, err = %v; want %d", total, err, tc.total)
+			}
+			var ids []int64
+			for _, note := range notes {
+				ids = append(ids, note.ID)
+				if note.Text != texts[note.ID-1] || !note.At.Equal(now) || note.Done != (note.ID == 1) {
+					t.Fatalf("search changed note data: %+v", note)
+				}
+			}
+			if !sameIDs(ids, tc.ids) {
+				t.Fatalf("notes = %v, want %v", ids, tc.ids)
+			}
+		})
+	}
+	if _, _, err := s.SearchNotes(ctx, "passport", 0); err == nil {
+		t.Fatal("accepted a zero limit")
 	}
 }

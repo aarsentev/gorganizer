@@ -23,6 +23,7 @@
 {{define "cmd_tasks"}}Все открытые задачи{{end}}
 {{define "cmd_note"}}Заметка: мысль, факт, ссылка{{end}}
 {{define "cmd_inbox"}}Ящик заметок{{end}}
+{{define "cmd_find"}}Найти заметку: /find паспорт{{end}}
 {{define "cmd_trackers"}}Включить или приостановить трекер настроения{{end}}
 {{define "cmd_grid"}}Настроение за год: /grid mood [год]{{end}}
 {{define "cmd_tz"}}Часовой пояс: /tz toronto{{end}}
@@ -109,6 +110,16 @@
 {{define "stale_button"}}Уже неактуально{{end}}
 {{define "press_failed"}}Не получилось, попробуй ещё раз{{end}}
 {{define "inbox_empty"}}📥 Ящик пуст{{end}}
+
+{{define "find_usage"}}Поиск по всем заметкам, включая разобранные: /find паспорт{{end}}
+{{define "find_empty"}}🔎 Нет заметок по запросу «{{summary .}}»{{end}}
+{{define "find_failed"}}Не получилось найти заметки, попробуй ещё раз{{end}}
+
+{{define "find"}}
+🔎 Заметки по запросу «{{summary .Query}}»: {{.Total}}
+{{range .Notes}}{{.N}}. {{if .Done}}☑{{else}}☐{{end}} {{.Text}}
+{{end}}{{if gt .Total (len .Notes)}}Показаны {{len .Notes}} самых новых. Уточни запрос, чтобы сузить поиск.{{end}}
+{{end}}
 
 {{define "inbox"}}
 📥 Ящик: {{.Open}}{{if gt .Pages 1}} · стр. {{.Page}}/{{.Pages}}{{end}}

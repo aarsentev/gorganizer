@@ -23,6 +23,7 @@ Plain text: I'll ask whether it's a task or a note.
 {{define "cmd_tasks"}}All open tasks{{end}}
 {{define "cmd_note"}}Note: a thought, a fact, a link{{end}}
 {{define "cmd_inbox"}}Notes inbox{{end}}
+{{define "cmd_find"}}Search notes: /find passport{{end}}
 {{define "cmd_trackers"}}Enable or pause mood tracking{{end}}
 {{define "cmd_grid"}}Yearly mood grid: /grid mood [year]{{end}}
 {{define "cmd_tz"}}Time zone: /tz toronto{{end}}
@@ -109,6 +110,16 @@ Reminders · {{.Zone}}
 {{define "stale_button"}}No longer relevant{{end}}
 {{define "press_failed"}}Something went wrong, try again{{end}}
 {{define "inbox_empty"}}📥 Inbox is empty{{end}}
+
+{{define "find_usage"}}Search all notes, including handled ones: /find passport{{end}}
+{{define "find_empty"}}🔎 No notes match “{{summary .}}”{{end}}
+{{define "find_failed"}}Couldn't search notes, try again{{end}}
+
+{{define "find"}}
+🔎 Notes matching “{{summary .Query}}”: {{.Total}}
+{{range .Notes}}{{.N}}. {{if .Done}}☑{{else}}☐{{end}} {{.Text}}
+{{end}}{{if gt .Total (len .Notes)}}Showing the {{len .Notes}} newest matches. Refine your search to narrow the results.{{end}}
+{{end}}
 
 {{define "inbox"}}
 📥 Inbox: {{.Open}}{{if gt .Pages 1}} · page {{.Page}}/{{.Pages}}{{end}}

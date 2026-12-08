@@ -23,6 +23,7 @@ Envoyez du texte : je vous demanderai s’il s’agit d’une tâche ou d’une 
 {{define "cmd_tasks"}}Toutes les tâches en cours{{end}}
 {{define "cmd_note"}}Note : une idée, un fait, un lien{{end}}
 {{define "cmd_inbox"}}Boîte de notes{{end}}
+{{define "cmd_find"}}Rechercher une note : /find passeport{{end}}
 {{define "cmd_trackers"}}Activer ou suspendre le suivi de l’humeur{{end}}
 {{define "cmd_grid"}}Grille annuelle de l’humeur : /grid mood [année]{{end}}
 {{define "cmd_tz"}}Fuseau horaire : /tz paris{{end}}
@@ -109,6 +110,16 @@ Rappels · {{.Zone}}
 {{define "stale_button"}}Cette action n’est plus disponible{{end}}
 {{define "press_failed"}}Une erreur s’est produite, réessayez{{end}}
 {{define "inbox_empty"}}📥 La boîte de notes est vide{{end}}
+
+{{define "find_usage"}}Recherchez dans toutes les notes, y compris celles déjà traitées : /find passeport{{end}}
+{{define "find_empty"}}🔎 Aucune note ne correspond à « {{summary .}} »{{end}}
+{{define "find_failed"}}Impossible de rechercher les notes, réessayez{{end}}
+
+{{define "find"}}
+🔎 Notes correspondant à « {{summary .Query}} » : {{.Total}}
+{{range .Notes}}{{.N}}. {{if .Done}}☑{{else}}☐{{end}} {{.Text}}
+{{end}}{{if gt .Total (len .Notes)}}Les {{len .Notes}} résultats les plus récents sont affichés. Précisez votre recherche pour affiner les résultats.{{end}}
+{{end}}
 
 {{define "inbox"}}
 📥 Notes : {{.Open}}{{if gt .Pages 1}} · page {{.Page}}/{{.Pages}}{{end}}
