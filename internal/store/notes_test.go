@@ -66,7 +66,7 @@ func TestMissingNote(t *testing.T) {
 	}
 }
 
-func TestSearchNotes(t *testing.T) {
+func TestSearchNoteIDs(t *testing.T) {
 	ctx := context.Background()
 	s := open(t)
 	now := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
@@ -89,38 +89,26 @@ func TestSearchNotes(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		query string
-		limit int
+		maxID int64
 		ids   []int64
-		total int
 	}{
-		{"passport", 2, []int64{6, 5}, 3},
-		{"  pAsSpOrT  ", 5, []int64{6, 5, 1}, 3},
-		{"passport 42", 5, []int64{1}, 1}, // Full text of a handled note.
-		{"école", 5, []int64{2}, 1},
-		{"ёЖиК", 5, []int64{3}, 1},
-		{"%_", 5, []int64{4}, 1}, // SQL wildcards are literal text.
-		{"' OR 1=1 --", 5, nil, 0},
-		{"missing", 5, nil, 0},
-		{" \n\t", 5, nil, 0},
+		{"passport", 5, []int64{5, 1}}, // Later captures must not shift old pages.
+		{"passport", 6, []int64{6, 5, 1}},
+		{"  pAsSpOrT  ", 0, []int64{6, 5, 1}},
+		{"passport 42", 0, []int64{1}}, // Full text of a handled note.
+		{"école", 0, []int64{2}},
+		{"école", 1, nil},
+		{"ёЖиК", 0, []int64{3}},
+		{"%_", 0, []int64{4}}, // SQL wildcards are literal text.
+		{"' OR 1=1 --", 0, nil},
+		{"missing", 0, nil},
+		{" \n\t", 0, nil},
 	} {
 		t.Run(tc.query, func(t *testing.T) {
-			notes, total, err := s.SearchNotes(ctx, tc.query, tc.limit)
-			if err != nil || total != tc.total {
-				t.Fatalf("total = %d, err = %v; want %d", total, err, tc.total)
-			}
-			var ids []int64
-			for _, note := range notes {
-				ids = append(ids, note.ID)
-				if note.Text != texts[note.ID-1] || !note.At.Equal(now) || note.Done != (note.ID == 1) {
-					t.Fatalf("search changed note data: %+v", note)
-				}
-			}
-			if !sameIDs(ids, tc.ids) {
-				t.Fatalf("notes = %v, want %v", ids, tc.ids)
+			ids, err := s.SearchNoteIDs(ctx, tc.query, tc.maxID)
+			if err != nil || !sameIDs(ids, tc.ids) {
+				t.Fatalf("notes = %v, err = %v; want %v", ids, err, tc.ids)
 			}
 		})
-	}
-	if _, _, err := s.SearchNotes(ctx, "passport", 0); err == nil {
-		t.Fatal("accepted a zero limit")
 	}
 }

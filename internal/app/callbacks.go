@@ -32,6 +32,8 @@ func (a *App) HandleCallback(ctx context.Context, now time.Time, cb tg.Callback)
 		err = a.onTaskList(ctx, now, cb, id, action)
 	case "inb":
 		err = a.onInbox(ctx, cb, id, action)
+	case "find":
+		err = a.onFind(ctx, cb, id, action)
 	case "ask":
 		err = a.onAsk(ctx, now, cb, action)
 	case "evt":

@@ -116,10 +116,13 @@
 {{define "find_failed"}}Не получилось найти заметки, попробуй ещё раз{{end}}
 
 {{define "find"}}
-🔎 Заметки по запросу «{{summary .Query}}»: {{.Total}}
+🔎 Заметки по запросу «{{summary .Query}}»: {{.Total}} · стр. {{.Page}}/{{.Pages}}
 {{range .Notes}}{{.N}}. {{if .Done}}☑{{else}}☐{{end}} {{.Text}}
-{{end}}{{if gt .Total (len .Notes)}}Показаны {{len .Notes}} самых новых. Уточни запрос, чтобы сузить поиск.{{end}}
 {{end}}
+{{end}}
+
+{{define "btn_find_prev"}}‹ Назад{{end}}
+{{define "btn_find_next"}}Далее ›{{end}}
 
 {{define "inbox"}}
 📥 Ящик: {{.Open}}{{if gt .Pages 1}} · стр. {{.Page}}/{{.Pages}}{{end}}

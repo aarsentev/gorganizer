@@ -116,10 +116,13 @@ Rappels · {{.Zone}}
 {{define "find_failed"}}Impossible de rechercher les notes, réessayez{{end}}
 
 {{define "find"}}
-🔎 Notes correspondant à « {{summary .Query}} » : {{.Total}}
+🔎 Notes correspondant à « {{summary .Query}} » : {{.Total}} · page {{.Page}}/{{.Pages}}
 {{range .Notes}}{{.N}}. {{if .Done}}☑{{else}}☐{{end}} {{.Text}}
-{{end}}{{if gt .Total (len .Notes)}}Les {{len .Notes}} résultats les plus récents sont affichés. Précisez votre recherche pour affiner les résultats.{{end}}
 {{end}}
+{{end}}
+
+{{define "btn_find_prev"}}‹ Précédent{{end}}
+{{define "btn_find_next"}}Suivant ›{{end}}
 
 {{define "inbox"}}
 📥 Notes : {{.Open}}{{if gt .Pages 1}} · page {{.Page}}/{{.Pages}}{{end}}

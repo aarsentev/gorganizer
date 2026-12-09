@@ -32,7 +32,7 @@ func (a *App) HandleText(ctx context.Context, now time.Time, m tg.Message) {
 	case "/inbox":
 		a.handleInbox(ctx, m.ChatID)
 	case "/find":
-		a.handleFind(ctx, m.ChatID, args)
+		a.handleFind(ctx, m, args)
 	case "/trackers":
 		a.handleTrackers(ctx, m.ChatID)
 	case "/grid":

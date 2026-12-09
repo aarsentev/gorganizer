@@ -116,10 +116,13 @@ Reminders · {{.Zone}}
 {{define "find_failed"}}Couldn't search notes, try again{{end}}
 
 {{define "find"}}
-🔎 Notes matching “{{summary .Query}}”: {{.Total}}
+🔎 Notes matching “{{summary .Query}}”: {{.Total}} · page {{.Page}}/{{.Pages}}
 {{range .Notes}}{{.N}}. {{if .Done}}☑{{else}}☐{{end}} {{.Text}}
-{{end}}{{if gt .Total (len .Notes)}}Showing the {{len .Notes}} newest matches. Refine your search to narrow the results.{{end}}
 {{end}}
+{{end}}
+
+{{define "btn_find_prev"}}‹ Back{{end}}
+{{define "btn_find_next"}}Next ›{{end}}
 
 {{define "inbox"}}
 📥 Inbox: {{.Open}}{{if gt .Pages 1}} · page {{.Page}}/{{.Pages}}{{end}}

@@ -42,44 +42,37 @@ func (s *Store) Note(ctx context.Context, id int64) (Note, error) {
 	return n, nil
 }
 
-// SearchNotes finds a literal, case-insensitive substring in all notes, including
-// handled ones. It returns at most limit notes, newest capture first, and the total
-// match count. Matching in Go keeps French and Russian case handling consistent.
-func (s *Store) SearchNotes(ctx context.Context, query string, limit int) ([]Note, int, error) {
-	if limit < 1 {
-		return nil, 0, errors.New("search notes: limit must be positive")
-	}
+// SearchNoteIDs finds a literal, case-insensitive substring in all notes, including
+// handled ones, newest capture first. A nonzero maxID excludes later captures so
+// new notes cannot shift existing search pages. Matching in Go keeps French and
+// Russian case handling consistent; only IDs are retained for pagination.
+func (s *Store) SearchNoteIDs(ctx context.Context, query string, maxID int64) ([]int64, error) {
 	query = strings.ToLower(strings.TrimSpace(query))
 	if query == "" {
-		return nil, 0, nil
+		return nil, nil
 	}
-	rows, err := s.db.QueryContext(ctx, "SELECT id, text, at_utc, done FROM notes ORDER BY id DESC")
+	rows, err := s.db.QueryContext(ctx,
+		"SELECT id, text FROM notes WHERE (? = 0 OR id <= ?) ORDER BY id DESC", maxID, maxID)
 	if err != nil {
-		return nil, 0, fmt.Errorf("search notes: %w", err)
+		return nil, fmt.Errorf("search notes: %w", err)
 	}
 	defer rows.Close()
 
-	var notes []Note
-	total := 0
+	var ids []int64
 	for rows.Next() {
-		var n Note
-		var at int64
-		if err := rows.Scan(&n.ID, &n.Text, &at, &n.Done); err != nil {
-			return nil, 0, fmt.Errorf("search notes: %w", err)
+		var id int64
+		var text string
+		if err := rows.Scan(&id, &text); err != nil {
+			return nil, fmt.Errorf("search notes: %w", err)
 		}
-		if !strings.Contains(strings.ToLower(n.Text), query) {
-			continue
-		}
-		total++
-		if len(notes) < limit {
-			n.At = time.Unix(at, 0).UTC()
-			notes = append(notes, n)
+		if strings.Contains(strings.ToLower(text), query) {
+			ids = append(ids, id)
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("search notes: %w", err)
+		return nil, fmt.Errorf("search notes: %w", err)
 	}
-	return notes, total, nil
+	return ids, nil
 }
 
 // OpenNoteIDs returns the ids of notes not handled yet, oldest first.
