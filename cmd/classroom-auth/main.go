@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"os"
 
 	"golang.org/x/oauth2"
 )
@@ -29,5 +30,10 @@ func main() {
 // It returns an error if the file cannot be read or parsed.
 // Loading configuration does not contact Google or obtain access tokens.
 func loadOAuthConfig(path string) (*oauth2.Config, error) {
-	return nil, errors.New("OAuth configuration loading is not implemented")
+	_, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read OAuth credentials %q: %w", path, err)
+	}
+
+	return nil, errors.New("OAuth configuration parsing is not implemented")
 }
