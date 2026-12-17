@@ -8,6 +8,26 @@ import (
 	classroomapi "google.golang.org/api/classroom/v1"
 )
 
+// SubmissionState describes the current student's submission in Classroom.
+// The zero value means the submission state is not known yet.
+type SubmissionState string
+
+const (
+	SubmissionUnknown   SubmissionState = ""
+	SubmissionNew       SubmissionState = "NEW"
+	SubmissionCreated   SubmissionState = "CREATED"
+	SubmissionTurnedIn  SubmissionState = "TURNED_IN"
+	SubmissionReturned  SubmissionState = "RETURNED"
+	SubmissionReclaimed SubmissionState = "RECLAIMED_BY_STUDENT"
+)
+
+// Attachment describes a material the teacher attached to an assignment.
+type Attachment struct {
+	Title       string
+	URL         string
+	DriveFileID string // Empty for materials outside Google Drive.
+}
+
 // Assignment is a coursework item with an optional submission deadline.
 // CourseID and ID identify the source item across repeated imports.
 type Assignment struct {
@@ -16,12 +36,16 @@ type Assignment struct {
 	Title    string
 	URL      string
 
+	SubmissionState SubmissionState
+	Attachments     []Attachment
+
 	// DueAt is the submission deadline in UTC, not a reminder time.
 	// A nil value means the assignment has no deadline.
 	DueAt *time.Time
 }
 
 // FromCourseWork converts a Classroom API item into an Assignment.
+// The student's submission state is supplied separately.
 // It operates on supplied data without credentials or network requests.
 // A nil item or an invalid deadline results in an error.
 func FromCourseWork(item *classroomapi.CourseWork) (Assignment, error) {
