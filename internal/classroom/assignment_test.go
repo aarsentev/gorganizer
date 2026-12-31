@@ -1,5 +1,3 @@
-//go:build classroom_exercise
-
 package classroom
 
 import (
@@ -19,6 +17,11 @@ func TestParseDeadline(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "no deadline"},
+		{
+			name: "date without time defaults to end of day",
+			date: day,
+			want: "2028-02-29T23:59:00Z",
+		},
 		{
 			name:  "midnight on a leap day",
 			date:  day,
@@ -71,6 +74,18 @@ func TestParseDeadline(t *testing.T) {
 				t.Fatalf("got %v, want %s in UTC", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestNeedsSubmission(t *testing.T) {
+	for state, want := range map[SubmissionState]bool{
+		SubmissionNew: true, SubmissionCreated: true, SubmissionReclaimed: true,
+		SubmissionTurnedIn: false, SubmissionReturned: false, SubmissionUnknown: false,
+	} {
+		a := Assignment{SubmissionState: state}
+		if got := a.NeedsSubmission(); got != want {
+			t.Errorf("state %q: NeedsSubmission() = %v, want %v", state, got, want)
+		}
 	}
 }
 
