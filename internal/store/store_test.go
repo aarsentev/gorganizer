@@ -31,8 +31,8 @@ func TestMigrateIsIdempotent(t *testing.T) {
 		if err := s.db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 			t.Fatal(err)
 		}
-		if version != 6 {
-			t.Fatalf("user_version = %d, want 6", version)
+		if version != 7 {
+			t.Fatalf("user_version = %d, want 7", version)
 		}
 		var mode string
 		if err := s.db.QueryRowContext(ctx, "PRAGMA journal_mode").Scan(&mode); err != nil {
@@ -170,8 +170,8 @@ func TestStateAccessors(t *testing.T) {
 		t.Fatalf("LastBuild = %q", built)
 	}
 
-	if version, err := s.SchemaVersion(ctx); err != nil || version != 6 {
-		t.Fatalf("SchemaVersion = %d, %v; want 6", version, err)
+	if version, err := s.SchemaVersion(ctx); err != nil || version != 7 {
+		t.Fatalf("SchemaVersion = %d, %v; want 7", version, err)
 	}
 }
 
@@ -215,8 +215,8 @@ func TestMigrateTrackersFromVersion4(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	if version, err := s.SchemaVersion(ctx); err != nil || version != 6 {
-		t.Fatalf("upgraded version = %d, %v; want 6", version, err)
+	if version, err := s.SchemaVersion(ctx); err != nil || version != 7 {
+		t.Fatalf("upgraded version = %d, %v; want 7", version, err)
 	}
 	if got, err := s.Task(ctx, task); err != nil || got.Title != "Existing task" {
 		t.Fatalf("task after upgrade = %+v, %v", got, err)

@@ -95,6 +95,24 @@ func TestStudentCoursework(t *testing.T) {
 	}
 }
 
+func TestAssignmentsEmptyCourseReturnsCompleteSnapshot(t *testing.T) {
+	api := fakeAPI(func(r *http.Request) (int, string) {
+		if r.URL.Path != "/v1/courses/42/courseWork" {
+			t.Fatalf("unexpected request: %s", r.URL)
+		}
+		return 200, `{}`
+	})
+	ctx := context.Background()
+	c, err := New(ctx, &http.Client{Transport: api})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.Assignments(ctx, "42")
+	if err != nil || got == nil || len(got) != 0 {
+		t.Fatalf("got %+v, %v, want a non-nil empty slice", got, err)
+	}
+}
+
 func TestAssignmentsRejectsIncompleteSubmissionList(t *testing.T) {
 	api := fakeAPI(func(r *http.Request) (int, string) {
 		switch r.URL.Path {

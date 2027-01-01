@@ -61,7 +61,8 @@ func (c *Client) Courses(ctx context.Context) ([]Course, error) {
 
 // Assignments returns all published coursework visible to the user in a course.
 // Results include every page and assignments without a deadline.
-// An empty course ID or a failed request or conversion results in an error.
+// An empty course returns a non-nil empty slice. Errors return nil, so a failed
+// fetch cannot be mistaken for a complete, empty snapshot by the cache.
 func (c *Client) Assignments(ctx context.Context, courseID string) ([]Assignment, error) {
 	if strings.TrimSpace(courseID) == "" {
 		return nil, errors.New("classroom: missing course ID")
@@ -86,7 +87,7 @@ func (c *Client) Assignments(ctx context.Context, courseID string) ([]Assignment
 		return nil, fmt.Errorf("list coursework for course %q: %w", courseID, err)
 	}
 	if len(assignments) == 0 {
-		return nil, nil
+		return []Assignment{}, nil
 	}
 
 	states, err := c.submissionStates(ctx, courseID)
