@@ -99,6 +99,9 @@ func run() error {
 		})
 	})
 	g.Go(func() error { return app.Every(ctx, 5*time.Minute, a.Sync) })
+	if cfg.Classroom.Enabled {
+		g.Go(func() error { return app.Every(ctx, 5*time.Minute, a.SyncAssignments) })
+	}
 	g.Go(func() error { return app.Every(ctx, time.Minute, a.Tick) })
 	err = g.Wait()
 

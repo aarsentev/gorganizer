@@ -61,12 +61,7 @@ func TestGMT(t *testing.T) {
 	}
 }
 
-type dayEvents struct {
-	Day        time.Time
-	Events     []eventView
-	Tasks      []store.Task
-	NoCalendar bool
-}
+type dayEvents = dayPlan
 
 type reminder struct {
 	Event   eventView

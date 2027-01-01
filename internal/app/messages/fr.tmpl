@@ -58,7 +58,7 @@ Envoyez du texte : je vous demanderai s’il s’agit d’une tâche ou d’une 
 
 {{define "digest"}}
 ☀️ Aujourd’hui, {{date .Day}}
-{{- if .NoCalendar}}{{if not .Tasks}}, aucune tâche{{end}}
+{{- if .NoCalendar}}{{if not (or .Tasks .Assignments)}}, aucune tâche{{end}}
 {{- else if .Events}} — {{len .Events}} {{plural (len .Events) "événement" "événements"}} :
 {{range .Events}}• {{template "event_line" .}}
 {{end}}
@@ -68,6 +68,12 @@ Envoyez du texte : je vous demanderai s’il s’agit d’une tâche ou d’une 
 Tâches :
 {{range .Tasks}}☐ {{summary .Title}}
 {{end}}
+{{- end}}
+{{- if .Assignments}}
+Classroom · à rendre
+{{range .Assignments}}☐ {{summary .Course}} — {{summary .Title}} · {{if .Due}}{{date .Due}} {{clock .Due}}{{else}}sans échéance{{end}}
+{{if .URL}}{{.URL}}
+{{end}}{{end}}
 {{- end}}
 {{end}}
 

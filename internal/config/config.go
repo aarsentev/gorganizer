@@ -18,6 +18,7 @@ var Anchors = []string{"morning", "afternoon", "evening", "eod"}
 var Languages = []string{"ru", "en", "fr", "de", "pl"}
 
 type Config struct {
+	Classroom  Classroom         `yaml:"-"`
 	TZ         string            `yaml:"tz"`
 	Lang       string            `yaml:"lang"`
 	Anchors    map[string]string `yaml:"anchors"`
@@ -69,6 +70,10 @@ func Load(path string) (*Config, error) {
 		}
 	}
 	c.DBPath = envOr("DB_PATH", "organizer.db")
+	c.Classroom, err = LoadClassroom()
+	if err != nil {
+		return nil, err
+	}
 	return c, nil
 }
 

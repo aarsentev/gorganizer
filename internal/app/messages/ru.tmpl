@@ -58,7 +58,7 @@
 
 {{define "digest"}}
 ☀️ Сегодня, {{date .Day}}
-{{- if .NoCalendar}}{{if not .Tasks}}, задач нет{{end}}
+{{- if .NoCalendar}}{{if not (or .Tasks .Assignments)}}, задач нет{{end}}
 {{- else if .Events}} — {{len .Events}} {{plural (len .Events) "событие" "события" "событий"}}:
 {{range .Events}}• {{template "event_line" .}}
 {{end}}
@@ -68,6 +68,12 @@
 Задачи:
 {{range .Tasks}}☐ {{summary .Title}}
 {{end}}
+{{- end}}
+{{- if .Assignments}}
+Classroom · не сдано
+{{range .Assignments}}☐ {{summary .Course}} — {{summary .Title}} · {{if .Due}}{{date .Due}} {{clock .Due}}{{else}}без срока{{end}}
+{{if .URL}}{{.URL}}
+{{end}}{{end}}
 {{- end}}
 {{end}}
 

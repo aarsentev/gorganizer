@@ -58,7 +58,7 @@ Plain text: I'll ask whether it's a task or a note.
 
 {{define "digest"}}
 ☀️ Today, {{date .Day}}
-{{- if .NoCalendar}}{{if not .Tasks}}, no tasks{{end}}
+{{- if .NoCalendar}}{{if not (or .Tasks .Assignments)}}, no tasks{{end}}
 {{- else if .Events}} — {{len .Events}} {{plural (len .Events) "event" "events"}}:
 {{range .Events}}• {{template "event_line" .}}
 {{end}}
@@ -68,6 +68,12 @@ Plain text: I'll ask whether it's a task or a note.
 Tasks:
 {{range .Tasks}}☐ {{summary .Title}}
 {{end}}
+{{- end}}
+{{- if .Assignments}}
+Classroom · not submitted
+{{range .Assignments}}☐ {{summary .Course}} — {{summary .Title}} · {{if .Due}}{{date .Due}} {{clock .Due}}{{else}}no deadline{{end}}
+{{if .URL}}{{.URL}}
+{{end}}{{end}}
 {{- end}}
 {{end}}
 

@@ -26,7 +26,8 @@ func (a *App) dailyJobs(ctx context.Context, now time.Time) {
 	digestAt := clockMinutes(a.cfg.Digest.At)
 	eveningAt := clockMinutes(a.cfg.Reminders.EveningAt)
 
-	if (a.cal == nil || calendarReady) && m >= digestAt && m < eveningAt {
+	classroomReady := !a.cfg.Classroom.Enabled || a.classroomAttempted.Load()
+	if (a.cal == nil || calendarReady) && classroomReady && m >= digestAt && m < eveningAt {
 		a.fire(ctx, jobDigest, local, now, a.digest)
 	}
 	// Without a calendar the evening message would say "nothing tomorrow" every day.
@@ -104,13 +105,15 @@ func (a *App) evening(ctx context.Context, local time.Time) ([]any, error) {
 
 // dayPlan is what the morning digest and /today show.
 type dayPlan struct {
-	Day        time.Time
-	Events     []eventView
-	Tasks      []store.Task
-	NoCalendar bool
+	Day         time.Time
+	Events      []eventView
+	Tasks       []store.Task
+	Assignments []assignmentView
+	NoCalendar  bool
 }
 
-func (a *App) dayPlan(ctx context.Context, today time.Time) (dayPlan, error) {
+func (a *App) dayPlan(ctx context.Context, local time.Time) (dayPlan, error) {
+	today := midnight(local)
 	plan := dayPlan{Day: today, NoCalendar: a.cal == nil}
 	var err error
 	// Without a calendar the events are unknown, not absent: the plan shows tasks only.
@@ -122,6 +125,9 @@ func (a *App) dayPlan(ctx context.Context, today time.Time) (dayPlan, error) {
 	if plan.Tasks, err = a.store.OpenTasksBefore(ctx, today.AddDate(0, 0, 1)); err != nil {
 		return dayPlan{}, err
 	}
+	if plan.Assignments, err = a.classroomPlan(ctx, local); err != nil {
+		return dayPlan{}, err
+	}
 	return plan, nil
 }
 
@@ -129,7 +135,7 @@ func (a *App) dayPlan(ctx context.Context, today time.Time) (dayPlan, error) {
 // Send first: if sending fails, last evening's message stays.
 func (a *App) digest(ctx context.Context, local time.Time) ([]any, error) {
 	today := midnight(local)
-	plan, err := a.dayPlan(ctx, today)
+	plan, err := a.dayPlan(ctx, local)
 	if err != nil {
 		return nil, err
 	}
@@ -144,13 +150,13 @@ func (a *App) digest(ctx context.Context, local time.Time) ([]any, error) {
 	if a.cfg.Reminders.Cleanup {
 		a.cleanupReminders(ctx, today)
 	}
-	return []any{"events", len(plan.Events), "tasks", len(plan.Tasks)}, nil
+	return []any{"events", len(plan.Events), "tasks", len(plan.Tasks), "assignments", len(plan.Assignments)}, nil
 }
 
 // handleToday shows today's plan on request. It is not the digest job: the morning
 // digest still comes and the evening message stays.
 func (a *App) handleToday(ctx context.Context, now time.Time, chatID int64) {
-	plan, err := a.dayPlan(ctx, midnight(now.In(a.Loc())))
+	plan, err := a.dayPlan(ctx, now.In(a.Loc()))
 	if err != nil {
 		a.log.Error("today", "err", err)
 		return

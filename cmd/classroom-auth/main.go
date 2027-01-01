@@ -1,39 +1,45 @@
-// Command classroom-auth loads OAuth client configuration for Google Classroom.
+// Command classroom-auth obtains Google Classroom tokens and optionally lists coursework.
 // It runs independently of the Telegram bot and Google Calendar integration.
 package main
 
 import (
-	"errors"
+	"context"
 	"flag"
 	"fmt"
 	"log"
 	"os"
+	"os/signal"
+	"time"
 
-	"golang.org/x/oauth2"
+	"go-organizer/internal/classroom"
+	"go-organizer/internal/classroomauth"
 )
 
-// main reads command-line options and reports whether configuration loading succeeded.
 func main() {
 	path := flag.String("credentials", "secrets/classroom-client.json", "Path to the Classroom OAuth client JSON file")
+	tokenPath := flag.String("token", "secrets/classroom-token.json", "Path to the saved Classroom token")
+	driveAccess := flag.Bool("drive", false, "Also request read access to Google Drive for downloading attachments")
+	reauth := flag.Bool("reauth", false, "Sign in again, even if a saved token is available")
+	list := flag.Bool("list", false, "List active courses, published assignments and your submission states")
+	courses := flag.Bool("courses", false, "List active course IDs and names without reading assignments")
 	flag.Parse()
 
-	cfg, err := loadOAuthConfig(*path)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	httpClient, err := classroomauth.Login(ctx, *path, *tokenPath, *driveAccess, *reauth)
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	fmt.Printf("OAuth configuration loaded. Scopes: %d\n", len(cfg.Scopes))
-}
-
-// loadOAuthConfig reads a client credentials file and returns OAuth configuration
-// with read-only access to courses and the user's own coursework.
-// It returns an error if the file cannot be read or parsed.
-// Loading configuration does not contact Google or obtain access tokens.
-func loadOAuthConfig(path string) (*oauth2.Config, error) {
-	_, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("read OAuth credentials %q: %w", path, err)
+	fmt.Printf("Classroom token ready at %s\n", *tokenPath)
+	if *list || *courses {
+		client, err := classroom.New(ctx, httpClient)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := listClassroom(ctx, client, os.Stdout, *list); err != nil {
+			log.Fatal(classroomauth.TokenError(err))
+		}
 	}
-
-	return nil, errors.New("OAuth configuration parsing is not implemented")
 }
